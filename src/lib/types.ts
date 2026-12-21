@@ -31,7 +31,13 @@ export const CATEGORY_LABELS: Record<CacheCategory, string> = {
 export type SortKey = "name" | "playtime" | "size" | "added" | "last_played";
 export type PowerTarget = "ultimate" | "high";
 export type HagsMode = "enabled" | "disabled" | "unknown";
-export type View = "library" | "favorites" | "stats" | "optimizer" | "settings";
+export type View =
+  | "dashboard"
+  | "library"
+  | "favorites"
+  | "stats"
+  | "optimizer"
+  | "settings";
 export type Layout = "grid" | "list";
 export type ToastKind = "info" | "success" | "error";
 

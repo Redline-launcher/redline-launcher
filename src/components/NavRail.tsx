@@ -2,6 +2,7 @@ import {
   BarChart3,
   ChevronsLeft,
   ChevronsRight,
+  Home,
   LayoutGrid,
   Settings as SettingsIcon,
   Star,
@@ -21,6 +22,7 @@ interface NavItem {
 }
 
 const PLAY: NavItem[] = [
+  { view: "dashboard", label: "Dashboard", icon: Home },
   { view: "library", label: "Library", icon: LayoutGrid },
   { view: "favorites", label: "Favorites", icon: Star },
   { view: "stats", label: "Stats", icon: BarChart3 },

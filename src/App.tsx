@@ -5,6 +5,7 @@ import LaunchProgressModal from "./components/LaunchProgressModal";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
 import NavRail from "./components/NavRail";
+import DashboardView from "./views/DashboardView";
 import LibraryView from "./views/LibraryView";
 import OptimizerView from "./views/OptimizerView";
 import SettingsView from "./views/SettingsView";
@@ -132,7 +133,9 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <NavRail />
         <main className="min-w-0 flex-1 overflow-y-auto px-7 py-5">
-          {view === "library" || view === "favorites" ? (
+          {view === "dashboard" ? (
+            <DashboardView />
+          ) : view === "library" || view === "favorites" ? (
             <LibraryView favoritesOnly={view === "favorites"} />
           ) : view === "stats" ? (
             <StatsView />
