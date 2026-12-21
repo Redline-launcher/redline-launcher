@@ -1,4 +1,5 @@
 import {
+  Activity,
   BarChart3,
   ChevronsLeft,
   ChevronsRight,
@@ -29,6 +30,7 @@ const PLAY: NavItem[] = [
 ];
 
 const TUNE: NavItem[] = [
+  { view: "monitor", label: "Monitor", icon: Activity },
   { view: "optimizer", label: "Optimizer", icon: Zap },
   { view: "settings", label: "Settings", icon: SettingsIcon },
 ];

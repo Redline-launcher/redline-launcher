@@ -7,6 +7,7 @@ import Toasts from "./components/Toasts";
 import NavRail from "./components/NavRail";
 import DashboardView from "./views/DashboardView";
 import LibraryView from "./views/LibraryView";
+import MonitorView from "./views/MonitorView";
 import OptimizerView from "./views/OptimizerView";
 import SettingsView from "./views/SettingsView";
 import StatsView from "./views/StatsView";
@@ -139,6 +140,8 @@ export default function App() {
             <LibraryView favoritesOnly={view === "favorites"} />
           ) : view === "stats" ? (
             <StatsView />
+          ) : view === "monitor" ? (
+            <MonitorView />
           ) : view === "optimizer" ? (
             <OptimizerView />
           ) : (

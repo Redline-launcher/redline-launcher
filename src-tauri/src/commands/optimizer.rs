@@ -389,6 +389,12 @@ pub fn get_power_plans() -> Vec<power::PowerPlan> {
     power::list_plans()
 }
 
+/// One live CPU/RAM/GPU/disk/network sample for the monitor and overlay.
+#[tauri::command]
+pub fn sample_system() -> crate::win::monitor::SystemSample {
+    crate::win::monitor::sample()
+}
+
 #[tauri::command]
 pub fn set_power_plan(
     app: AppHandle,

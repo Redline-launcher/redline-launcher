@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "Default capability for the main Redline window",
-  "windows": ["main"],
+  "windows": ["main", "overlay"],
   "permissions": [
     "core:default",
     "dialog:default",
@@ -10,6 +10,8 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-close",
     "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-is-visible",
     "core:window:allow-set-focus",
     "core:window:allow-is-maximized"
   ]

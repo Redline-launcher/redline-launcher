@@ -6,6 +6,7 @@ pub mod icon;
 pub mod process;
 pub mod gpu;
 pub mod memory;
+pub mod monitor;
 pub mod power;
 pub mod recycle;
 pub mod sysstate;

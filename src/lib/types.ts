@@ -36,8 +36,27 @@ export type View =
   | "library"
   | "favorites"
   | "stats"
+  | "monitor"
   | "optimizer"
   | "settings";
+
+export interface DiskSample {
+  mount: string;
+  total: number;
+  free: number;
+}
+
+export interface SystemSample {
+  cpu_percent: number;
+  ram_total: number;
+  ram_used: number;
+  gpu_name: string | null;
+  gpu_vram_total: number;
+  disks: DiskSample[];
+  net_rx_per_sec: number;
+  net_tx_per_sec: number;
+  temperature_c: number | null;
+}
 export type Layout = "grid" | "list";
 export type ToastKind = "info" | "success" | "error";
 

@@ -23,6 +23,19 @@
         "backgroundColor": "#08090c",
         "resizable": true,
         "center": true
+      },
+      {
+        "label": "overlay",
+        "title": "Redline Monitor",
+        "url": "index.html?overlay=1",
+        "width": 360,
+        "height": 92,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
       }
     ],
     "security": {

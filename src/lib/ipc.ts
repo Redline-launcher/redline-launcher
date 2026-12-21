@@ -21,6 +21,7 @@ import type {
   StartupApp,
   Stats,
   SystemReport,
+  SystemSample,
 } from "./types";
 
 export const api = {
@@ -74,6 +75,7 @@ export const api = {
     invoke<void>("set_app_priority", { pid, priority }),
   listHistory: () => invoke<HistoryEntry[]>("list_history"),
   undoHistory: (id: number) => invoke<void>("undo_history", { id }),
+  sampleSystem: () => invoke<SystemSample>("sample_system"),
   listStartupApps: () => invoke<StartupApp[]>("list_startup_apps"),
   setStartupApp: (name: string, enabled: boolean) =>
     invoke<void>("set_startup_app", { name, enabled }),
