@@ -7,6 +7,7 @@ import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
 import LibraryView from "./views/LibraryView";
 import OptimizerView from "./views/OptimizerView";
+import SettingsView from "./views/SettingsView";
 import { formatDuration } from "./lib/format";
 import { useStore } from "./lib/store";
 import type {
@@ -18,15 +19,7 @@ import type {
   GameTickEvent,
   HelperStatusEvent,
   LibraryChangedEvent,
-  View,
 } from "./lib/types";
-
-const VIEW_TITLES: Record<View, string> = {
-  library: "Library",
-  favorites: "Favorites",
-  optimizer: "Optimizer",
-  settings: "Settings",
-};
 
 export default function App() {
   const view = useStore((s) => s.view);
@@ -139,11 +132,7 @@ export default function App() {
           ) : view === "optimizer" ? (
             <OptimizerView />
           ) : (
-            <header className="mb-6">
-              <h1 className="text-2xl font-semibold tracking-tight text-white">
-                {VIEW_TITLES[view]}
-              </h1>
-            </header>
+            <SettingsView />
           )}
         </main>
         <Toasts />

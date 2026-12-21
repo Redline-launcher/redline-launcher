@@ -40,6 +40,9 @@ if (Test-Path "package-lock.json") {
 }
 if ($LASTEXITCODE -ne 0) { Fail "npm install failed." }
 
+& npm.cmd test
+if ($LASTEXITCODE -ne 0) { Fail "frontend tests failed." }
+
 & npm.cmd run build
 if ($LASTEXITCODE -ne 0) { Fail "frontend type-check or bundle failed." }
 
