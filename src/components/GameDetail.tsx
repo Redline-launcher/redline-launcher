@@ -5,7 +5,6 @@ import {
   Copy,
   FolderOpen,
   HardDrive,
-  Image as ImageIcon,
   Loader2,
   Play,
   Plus,
@@ -80,7 +79,6 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const [newTempDir, setNewTempDir] = useState("");
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [deleteCover, setDeleteCover] = useState(false);
-  const [changingCover, setChangingCover] = useState(false);
   const [removing, setRemoving] = useState(false);
 
   // Keep drafts in sync when the game changes underneath us (refresh, cover
@@ -143,21 +141,6 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
       toast("success", "Path copied to clipboard");
     } catch {
       toast("error", "Could not copy the path to the clipboard");
-    }
-  };
-
-  const handleChangeCover = async () => {
-    setChangingCover(true);
-    try {
-      const updated = await api.setCoverViaDialog(game.id);
-      if (updated) {
-        await refreshGames();
-        toast("success", "Cover updated");
-      }
-    } catch (err) {
-      toast("error", errorMessage(err));
-    } finally {
-      setChangingCover(false);
     }
   };
 
@@ -247,19 +230,6 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
           className="absolute right-3 top-3 rounded-full border border-white/10 bg-black/50 p-1.5 text-white/75 backdrop-blur transition hover:bg-black/80 hover:text-white"
         >
           <X size={16} />
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleChangeCover()}
-          disabled={changingCover}
-          className="btn-secondary absolute bottom-3 right-3 px-3 py-1.5 text-xs"
-        >
-          {changingCover ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : (
-            <ImageIcon size={13} />
-          )}
-          Change cover
         </button>
       </div>
 

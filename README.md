@@ -14,7 +14,9 @@ system WebView2 runtime, which keeps the single `.exe` small.
 - **Library** - add games manually (`.exe` picker) or auto-detect from Steam;
   grid or list views, search, favorites, and sorting.
 - **Game detail panel** - edit name, description, launch arguments, and extra
-  temp folders; change cover art; Launch, Boost & Launch, and Stop.
+  temp folders; Launch, Boost & Launch, and Stop.
+- **Uniform library art** - every game shows the Redline icon, so the library
+  looks consistent no matter where a game came from.
 - **Playtime tracking** - live timer while a game runs, saved every 30 s and on
   exit, including games started outside Redline (tracked, not boosted).
 - **Boost profile** - each step can be toggled:
