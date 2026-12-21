@@ -1,9 +1,139 @@
+import { listen } from "@tauri-apps/api/event";
+import { useEffect } from "react";
+import Sidebar from "./components/Sidebar";
+import TitleBar from "./components/TitleBar";
+import Toasts from "./components/Toasts";
+import { formatDuration } from "./lib/format";
+import { useStore } from "./lib/store";
+import type {
+  BoostStepEvent,
+  CacheProgressEvent,
+  CacheResult,
+  GameExitedEvent,
+  GameStartedEvent,
+  GameTickEvent,
+  HelperStatusEvent,
+  LibraryChangedEvent,
+  View,
+} from "./lib/types";
+
+const VIEW_TITLES: Record<View, string> = {
+  library: "Library",
+  favorites: "Favorites",
+  optimizer: "Optimizer",
+  settings: "Settings",
+};
+
 export default function App() {
+  const view = useStore((s) => s.view);
+
+  useEffect(() => {
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+
+    const store = useStore.getState();
+    void store.refreshGames();
+    void store.refreshRunning();
+    void store.refreshSettings();
+    void store.refreshReport();
+
+    const subscribe = async () => {
+      const register = async <T,>(
+        event: string,
+        handler: (payload: T) => void
+      ) => {
+        const unlisten = await listen<T>(event, (e) => handler(e.payload));
+        if (disposed) unlisten();
+        else unlisteners.push(unlisten);
+      };
+
+      await register<GameStartedEvent>("game:started", (p) => {
+        const s = useStore.getState();
+        useStore.setState({
+          running: {
+            ...s.running,
+            [p.game_id]: {
+              game_id: p.game_id,
+              pid: p.pid,
+              seconds: 0,
+              boosted: p.boosted,
+            },
+          },
+          launching: s.launching === p.game_id ? null : s.launching,
+        });
+      });
+
+      await register<GameTickEvent>("game:tick", (p) => {
+        const s = useStore.getState();
+        const current = s.running[p.game_id];
+        if (!current) return;
+        useStore.setState({
+          running: {
+            ...s.running,
+            [p.game_id]: { ...current, seconds: p.seconds },
+          },
+        });
+      });
+
+      await register<GameExitedEvent>("game:exited", (p) => {
+        const s = useStore.getState();
+        const running = { ...s.running };
+        delete running[p.game_id];
+        useStore.setState({ running });
+        const game = s.games.find((g) => g.id === p.game_id);
+        const name = game?.name ?? "Game";
+        s.toast("info", `${name} exited — played ${formatDuration(p.seconds)}`);
+        void s.refreshGames();
+      });
+
+      await register<LibraryChangedEvent>("library:changed", () => {
+        void useStore.getState().refreshGames();
+      });
+
+      await register<BoostStepEvent>("boost:step", (p) => {
+        const s = useStore.getState();
+        useStore.setState({ boostSteps: [...s.boostSteps, p] });
+        if (p.status === "failed") {
+          s.toast("error", `Boost failed at ${p.step}: ${p.detail}`);
+        } else if (p.status === "warning") {
+          s.toast("info", `Boost warning at ${p.step}: ${p.detail}`);
+        }
+      });
+
+      await register<HelperStatusEvent>("helper:status", () => {
+        void useStore.getState().refreshReport();
+      });
+
+      await register<CacheProgressEvent>("cache:progress", (p) => {
+        useStore.setState({ cacheProgress: p });
+      });
+
+      await register<CacheResult>("cache:done", (p) => {
+        useStore.setState({ cacheResult: p, cacheProgress: null });
+      });
+    };
+
+    void subscribe();
+
+    return () => {
+      disposed = true;
+      for (const unlisten of unlisteners) unlisten();
+    };
+  }, []);
+
   return (
-    <div className="flex h-full items-center justify-center">
-      <div className="glass px-8 py-6 text-center">
-        <div className="text-2xl font-semibold tracking-tight text-white">Redline</div>
-        <div className="mt-1 text-sm text-white/50">Scaffold ready</div>
+    <div className="flex h-screen flex-col">
+      <TitleBar />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <main className="min-w-0 flex-1 overflow-y-auto p-6">
+          <header className="mb-6">
+            <h1 className="text-2xl font-semibold tracking-tight text-white">
+              {VIEW_TITLES[view]}
+            </h1>
+          </header>
+        </main>
+        <Toasts />
       </div>
     </div>
   );
