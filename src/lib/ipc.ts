@@ -30,6 +30,8 @@ export const api = {
     invoke<Game | null>("set_cover_via_dialog", { id }),
   scanSteam: () => invoke<ScanSummary>("scan_steam"),
   getCover: (id: number) => invoke<string | null>("get_cover", { id }),
+  getGameIcon: (id: number) =>
+    invoke<string | null>("get_game_icon", { id }),
   pickWatchedFolder: () => invoke<string | null>("pick_watched_folder"),
 
   // Launch

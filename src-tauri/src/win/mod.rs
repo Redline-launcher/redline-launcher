@@ -2,6 +2,7 @@
 //! power, memory, registry, GPU and shell operations live under this module.
 
 pub mod fileinfo;
+pub mod icon;
 pub mod process;
 pub mod gpu;
 pub mod memory;

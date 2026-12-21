@@ -63,6 +63,7 @@ pub fn run() {
             commands::library::set_cover_via_dialog,
             commands::library::scan_steam,
             commands::library::get_cover,
+            commands::library::get_game_icon,
             commands::library::pick_watched_folder,
             commands::launch::boost_and_launch,
             commands::launch::launch_game,

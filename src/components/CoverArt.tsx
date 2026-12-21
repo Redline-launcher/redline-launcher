@@ -1,21 +1,67 @@
-import type { Game } from "../lib/types";
+import { useEffect, useState } from "react";
 import redlineIcon from "../assets/redline-icon.png";
+import { api } from "../lib/ipc";
+import type { Game } from "../lib/types";
+
+// Module-level cache: exe path → icon data URL (or null when it has none), so
+// every CoverArt instance for the same game shares one backend request.
+const iconCache = new Map<string, string | null>();
+const pending = new Map<string, Promise<string | null>>();
+
+function loadIcon(game: Game): Promise<string | null> {
+  const key = game.exe_path;
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const promise = api
+    .getGameIcon(game.id)
+    .then((url) => {
+      iconCache.set(key, url);
+      return url;
+    })
+    .catch(() => {
+      iconCache.set(key, null);
+      return null;
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, promise);
+  return promise;
+}
 
 interface CoverArtProps {
   game: Game;
   className?: string;
 }
 
-// Every game shows the same Redline icon, exactly as the app icon looks: the
-// library is deliberately uniform, so no per-game cover art is loaded.
-export default function CoverArt({ className = "" }: CoverArtProps) {
+// Shows each game's own icon, taken from its executable (the same icon its
+// desktop shortcut uses), falling back to the Redline icon.
+export default function CoverArt({ game, className = "" }: CoverArtProps) {
+  const [icon, setIcon] = useState<string | null | undefined>(() =>
+    iconCache.get(game.exe_path)
+  );
+
+  useEffect(() => {
+    const key = game.exe_path;
+    let cancelled = false;
+    if (iconCache.has(key)) {
+      setIcon(iconCache.get(key));
+      return;
+    }
+    setIcon(undefined);
+    void loadIcon(game).then((url) => {
+      if (!cancelled) setIcon(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [game.exe_path, game.id]);
+
   return (
     <div
       className={`flex h-full w-full items-center justify-center overflow-hidden bg-[#08090c] ${className}`}
     >
       <img
-        src={redlineIcon}
-        alt="Redline"
+        src={icon ?? redlineIcon}
+        alt={`${game.name} icon`}
         draggable={false}
         className="h-full w-full object-contain"
       />

@@ -278,6 +278,20 @@ pub fn get_cover(state: State<AppState>, id: i64) -> Option<String> {
     Some(format!("data:image/{mime};base64,{encoded}"))
 }
 
+/// The game's own icon (the one its desktop shortcut shows), taken from its
+/// executable and returned as a PNG data URL. `None` when it has no icon.
+#[tauri::command]
+pub fn get_game_icon(state: State<AppState>, id: i64) -> Option<String> {
+    let exe = state
+        .db
+        .with_conn(|conn| games::get_game(conn, id))
+        .ok()?
+        .exe_path;
+    let png = crate::win::icon::exe_icon_png(Path::new(&exe))?;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(png);
+    Some(format!("data:image/png;base64,{encoded}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
