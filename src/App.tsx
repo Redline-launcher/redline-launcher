@@ -6,6 +6,7 @@ import Sidebar from "./components/Sidebar";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
 import LibraryView from "./views/LibraryView";
+import OptimizerView from "./views/OptimizerView";
 import { formatDuration } from "./lib/format";
 import { useStore } from "./lib/store";
 import type {
@@ -135,6 +136,8 @@ export default function App() {
         <main className="min-w-0 flex-1 overflow-y-auto p-6">
           {view === "library" || view === "favorites" ? (
             <LibraryView favoritesOnly={view === "favorites"} />
+          ) : view === "optimizer" ? (
+            <OptimizerView />
           ) : (
             <header className="mb-6">
               <h1 className="text-2xl font-semibold tracking-tight text-white">
