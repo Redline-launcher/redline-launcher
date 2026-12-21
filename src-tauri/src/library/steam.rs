@@ -158,7 +158,7 @@ pub fn find_game_exe(install_dir: &Path, name: &str) -> Option<PathBuf> {
 
 /// Steam root from `HKCU\Software\Valve\Steam\SteamPath`.
 pub fn steam_root() -> Option<PathBuf> {
-    use windows::core::{w, PCWSTR};
+    use windows::core::w;
     use windows::Win32::Foundation::ERROR_SUCCESS;
     use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
     let subkey = w!("Software\\Valve\\Steam");
