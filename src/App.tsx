@@ -2,7 +2,6 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
 import GameDetail from "./components/GameDetail";
 import LaunchProgressModal from "./components/LaunchProgressModal";
-import Sidebar from "./components/Sidebar";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
 import LibraryView from "./views/LibraryView";
@@ -129,8 +128,7 @@ export default function App() {
     <div className="flex h-screen flex-col">
       <TitleBar />
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main className="min-w-0 flex-1 overflow-y-auto p-6">
+        <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
           {view === "library" || view === "favorites" ? (
             <LibraryView favoritesOnly={view === "favorites"} />
           ) : view === "optimizer" ? (

@@ -27,7 +27,7 @@ function Card({
   return (
     <div className={`glass flex min-w-0 flex-col gap-1.5 px-4 py-3.5 ${className}`}>
       <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">
-        <span className="text-[#f2b544]">{icon}</span>
+        <span className="text-[#ffffff]">{icon}</span>
         {label}
       </div>
       <div className="min-w-0">{children}</div>
@@ -189,7 +189,7 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
                   type="button"
                   onClick={() => void handleEnableHelper()}
                   disabled={enabling}
-                  className="rounded-[2px] border border-[#f2b544]/40 bg-[#f2b544]/15 px-2 py-0.5 text-[11px] font-semibold text-[#f2b544] transition hover:bg-[#f2b544]/25 disabled:opacity-50"
+                  className="rounded-md border border-[#ffffff]/40 bg-[#ffffff]/15 px-2 py-0.5 text-[11px] font-semibold text-[#ffffff] transition hover:bg-[#ffffff]/25 disabled:opacity-50"
                 >
                   {enabling ? (
                     <Loader2 size={11} className="animate-spin" />
@@ -206,7 +206,7 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
       </div>
 
       {report && report.hags === "disabled" && (
-        <div className="flex items-start gap-2.5 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+        <div className="flex items-start gap-2.5 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
           <Sparkles size={14} className="mt-0.5 shrink-0 text-amber-300" />
           <span>
             Enable Hardware-Accelerated GPU Scheduling in Windows Settings → System

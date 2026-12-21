@@ -49,7 +49,7 @@ export default function Modal({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className={`flex max-h-[86vh] w-full flex-col overflow-hidden rounded-[3px] border border-line-2 bg-panel shadow-2xl shadow-black/70 ${
+            className={`flex max-h-[86vh] w-full flex-col overflow-hidden rounded-lg border border-line-2 bg-panel shadow-2xl shadow-black/70 ${
               wide ? "max-w-3xl" : "max-w-lg"
             }`}
           >
@@ -61,7 +61,7 @@ export default function Modal({
                 type="button"
                 aria-label="Close dialog"
                 onClick={onClose}
-                className="rounded-[2px] p-1 text-muted transition hover:bg-panel-2 hover:text-ink"
+                className="rounded-md p-1 text-muted transition hover:bg-panel-2 hover:text-ink"
               >
                 <X size={14} />
               </button>

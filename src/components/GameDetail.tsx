@@ -238,7 +238,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
           type="button"
           aria-label="Close details"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded-[2px] border border-line bg-[#0c0d10] p-1.5 text-muted transition hover:border-line-2 hover:text-ink"
+          className="absolute right-3 top-3 rounded-md border border-line bg-[#0c0d10] p-1.5 text-muted transition hover:border-line-2 hover:text-ink"
         >
           <X size={14} />
         </button>
@@ -263,7 +263,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
                 e.currentTarget.blur();
               }
             }}
-            className="-mx-1.5 w-[calc(100%+0.75rem)] rounded-[3px] border border-transparent bg-transparent px-1.5 py-0.5 text-xl font-semibold text-ink outline-none transition hover:border-line focus:border-[#f2b544]/60 focus:bg-panel-2"
+            className="-mx-1.5 w-[calc(100%+0.75rem)] rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-xl font-semibold text-ink outline-none transition hover:border-line focus:border-[#ffffff]/60 focus:bg-panel-2"
           />
         </div>
 
@@ -288,7 +288,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             aria-label="Copy install path"
             title="Copy install path"
             onClick={() => void copyInstallDir()}
-            className="shrink-0 rounded-[3px] p-1.5 text-dim transition hover:bg-panel-2 hover:text-ink"
+            className="shrink-0 rounded-lg p-1.5 text-dim transition hover:bg-panel-2 hover:text-ink"
           >
             <Copy size={14} />
           </button>
@@ -357,7 +357,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             {game.temp_dirs.map((dir) => (
               <div
                 key={dir}
-                className="flex items-center gap-2 rounded-[3px] border border-line bg-[#0c0d10] px-2.5 py-1.5"
+                className="flex items-center gap-2 rounded-lg border border-line bg-[#0c0d10] px-2.5 py-1.5"
               >
                 <FolderOpen size={13} className="shrink-0 text-[#8ef0a6]" />
                 <span
@@ -408,7 +408,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
       {/* Footer actions */}
       <div className="shrink-0 space-y-2.5 border-t border-line bg-black/20 p-5">
         {isRunning && running && (
-          <div className="flex items-center gap-3 rounded-[3px] border border-[#8ef0a6]/25 bg-[#8ef0a6]/[0.07] px-3.5 py-2.5">
+          <div className="flex items-center gap-3 rounded-lg border border-[#8ef0a6]/25 bg-[#8ef0a6]/[0.07] px-3.5 py-2.5">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8ef0a6] opacity-70" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#8ef0a6]" />
@@ -417,7 +417,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
               <div className="text-xs font-semibold text-ink">
                 Running
                 {running.boosted && (
-                  <span className="ml-2 rounded-full bg-[#f2b544]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f2b544]">
+                  <span className="ml-2 rounded-full bg-[#ffffff]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#ffffff]">
                     Boosted
                   </span>
                 )}
@@ -494,7 +494,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
                   checked={deleteCover}
                   onChange={(e) => setDeleteCover(e.target.checked)}
                   disabled={!game.cover_path}
-                  className="h-4 w-4 accent-[#f2b544]"
+                  className="h-4 w-4 accent-[#ffffff]"
                 />
                 Also delete Redline's cover copy
               </label>

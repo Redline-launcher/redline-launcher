@@ -12,9 +12,9 @@ const STYLES: Record<
 > = {
   info: {
     border: "border-line",
-    bar: "bg-amber",
+    bar: "bg-white",
     icon: <Info size={14} />,
-    iconColor: "text-amber",
+    iconColor: "text-white",
     label: "INFO",
   },
   success: {
@@ -50,7 +50,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       exit={{ opacity: 0, x: 20 }}
       transition={{ duration: 0.16 }}
       role="status"
-      className={`pointer-events-auto flex w-80 items-stretch overflow-hidden rounded-[3px] border bg-panel shadow-2xl shadow-black/60 ${style.border}`}
+      className={`pointer-events-auto flex w-80 items-stretch overflow-hidden rounded-lg border bg-panel shadow-2xl shadow-black/60 ${style.border}`}
     >
       <span className={`w-0.5 shrink-0 ${style.bar}`} />
       <div className="flex min-w-0 flex-1 items-start gap-2.5 px-3 py-2.5">
@@ -67,7 +67,7 @@ function ToastItem({ toast }: { toast: Toast }) {
           type="button"
           aria-label="Dismiss notification"
           onClick={() => dismissToast(toast.id)}
-          className="shrink-0 rounded-[2px] p-0.5 text-dim transition hover:bg-panel-2 hover:text-ink"
+          className="shrink-0 rounded-md p-0.5 text-dim transition hover:bg-panel-2 hover:text-ink"
         >
           <X size={13} />
         </button>

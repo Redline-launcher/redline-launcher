@@ -23,7 +23,7 @@ export default function EmptyState({
       }`}
     >
       <div
-        className={`mb-4 flex items-center justify-center border border-line bg-[#0c0d10] text-amber ${
+        className={`mb-4 flex items-center justify-center border border-line bg-[#0c0d10] text-white ${
           compact ? "h-12 w-12" : "h-16 w-16"
         }`}
       >

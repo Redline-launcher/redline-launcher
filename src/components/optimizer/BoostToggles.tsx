@@ -123,7 +123,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
           onChange={(v) => setBoost("power_plan", v)}
         >
           <div
-            className={`mt-3 inline-flex flex-wrap rounded-[3px] border border-line bg-black/30 p-1 transition-opacity ${
+            className={`mt-3 inline-flex flex-wrap rounded-lg border border-line bg-black/30 p-1 transition-opacity ${
               boost.power_plan ? "" : "pointer-events-none opacity-40"
             }`}
             role="group"
@@ -138,9 +138,9 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
                   aria-pressed={active}
                   disabled={!boost.power_plan}
                   onClick={() => setBoost("power_target", target.value)}
-                  className={`rounded-[3px] px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
                     active
-                      ? "bg-gradient-to-r from-[#f2b544] to-[#8ef0a6] text-ink shadow"
+                      ? "bg-gradient-to-r from-[#ffffff] to-[#8ef0a6] text-ink shadow"
                       : "text-muted hover:text-ink"
                   }`}
                 >

@@ -3,30 +3,9 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: "Chakra Petch";
-  src: url("./assets/fonts/ChakraPetch-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Chakra Petch";
-  src: url("./assets/fonts/ChakraPetch-Medium.ttf") format("truetype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Chakra Petch";
-  src: url("./assets/fonts/ChakraPetch-SemiBold.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Chakra Petch";
-  src: url("./assets/fonts/ChakraPetch-Bold.ttf") format("truetype");
-  font-weight: 700;
+  font-family: "Manrope";
+  src: url("./assets/fonts/Manrope.ttf") format("truetype");
+  font-weight: 200 800;
   font-style: normal;
   font-display: swap;
 }
@@ -39,9 +18,9 @@
 }
 
 :root {
-  --amber: #f2b544;
-  --signal: #8ef0a6;
-  --canvas: #0a0b0d;
+  --accent: #ffffff;
+  --signal: #7cf2a8;
+  --canvas: #06070a;
   color-scheme: dark;
 }
 
@@ -56,20 +35,19 @@ body {
   margin: 0;
   overflow: hidden;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.014) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(900px 600px at 70% 20%, rgba(90, 110, 200, 0.08), transparent 65%),
+    radial-gradient(700px 500px at 10% 100%, rgba(40, 70, 130, 0.1), transparent 65%);
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 @layer components {
-  /* Flat hardware panel */
   .glass {
-    @apply rounded-[3px] border border-line bg-panel;
+    @apply rounded-xl border border-white/[0.08] bg-white/[0.035];
   }
 
   .glass-hover {
-    @apply transition-colors duration-150 hover:border-line-2 hover:bg-panel-2;
+    @apply transition-colors duration-150 hover:border-white/[0.16] hover:bg-white/[0.055];
   }
 
   .numeric {
@@ -78,47 +56,47 @@ body {
   }
 
   .label {
-    @apply font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-dim;
+    @apply font-mono text-[8.5px] font-medium uppercase tracking-[0.2em] text-dim;
   }
 
   .gradient-text {
-    @apply text-amber;
+    @apply text-white;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-amber bg-amber px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1a1405] transition hover:bg-[#ffc95e] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-amber;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-transparent bg-white px-5 py-2 text-[12.5px] font-semibold text-[#0a0c12] transition hover:-translate-y-px hover:bg-white/90 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-white;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-line bg-panel px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-muted transition hover:border-line-2 hover:bg-panel-2 hover:text-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/[0.16] bg-white/[0.04] px-5 py-2 text-[12.5px] font-medium text-ink transition hover:border-white/[0.3] hover:bg-white/[0.1] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-3 py-1.5 text-sm text-muted transition hover:bg-white/[0.05] hover:text-ink disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm text-muted transition hover:bg-white/[0.05] hover:text-ink disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-[#4a1f22] bg-[#2a1113] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#ff9b9b] transition hover:border-[#6b2b30] hover:bg-[#351518] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#4a1f22] bg-[#2a1113] px-5 py-2 text-[12.5px] font-medium text-[#ff9b9b] transition hover:border-[#6b2b30] hover:bg-[#351518] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .field {
-    @apply w-full rounded-[3px] border border-line bg-black/30 px-3 py-2 text-sm text-ink placeholder-dim outline-none transition focus:border-line-2;
+    @apply w-full rounded-lg border border-white/[0.1] bg-black/30 px-3 py-2 text-sm text-ink placeholder-dim outline-none transition focus:border-white/[0.28];
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-[2px] border border-line bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-muted;
+    @apply inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted;
   }
 }
 
 /* Thin custom scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #31343c transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 
 *::-webkit-scrollbar-track {
@@ -126,13 +104,12 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #31343c;
-  border: 2px solid #0a0b0d;
-  border-radius: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #3f434d;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {

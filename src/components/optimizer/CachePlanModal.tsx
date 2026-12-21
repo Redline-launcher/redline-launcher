@@ -121,7 +121,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
             </>
           ) : (
             <div className="flex items-center gap-3 text-sm text-muted">
-              <Loader2 size={16} className="animate-spin text-[#f2b544]" />
+              <Loader2 size={16} className="animate-spin text-[#ffffff]" />
               Moving files to the Recycle Bin...
             </div>
           )}
@@ -156,7 +156,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
               return (
                 <div
                   key={cat}
-                  className={`rounded-[3px] border border-line bg-[#0c0d10] ${
+                  className={`rounded-lg border border-line bg-[#0c0d10] ${
                     disabled ? "opacity-50" : ""
                   }`}
                 >
@@ -171,7 +171,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
                           [cat]: e.target.checked,
                         }))
                       }
-                      className="h-4 w-4 accent-[#f2b544]"
+                      className="h-4 w-4 accent-[#ffffff]"
                     />
                     <span className="flex-1 text-sm font-medium text-ink">
                       {CATEGORY_LABELS[cat]}
@@ -219,7 +219,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
           )}
 
           {/* Footer warning */}
-          <div className="flex items-start gap-2.5 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
             <Info size={14} className="mt-0.5 shrink-0 text-amber-300" />
             <span>
               Files are moved to the Recycle Bin. Locked or in-use files are

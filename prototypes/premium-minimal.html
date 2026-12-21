@@ -1,0 +1,277 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Redline - Premium minimal prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font: "Manrope", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+    --bg: #06070a;
+    --text: #f4f6f9;
+    --muted: rgba(244, 246, 249, .5);
+    --dim: rgba(244, 246, 249, .28);
+    --line: rgba(255, 255, 255, .08);
+    --line-2: rgba(255, 255, 255, .16);
+    --accent: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  .screen { position: relative; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .glow {
+    position: absolute; inset: -25%; pointer-events: none;
+    background: radial-gradient(38% 44% at 68% 38%, var(--c1, rgba(120,140,255,.22)), transparent 70%),
+                radial-gradient(50% 50% at 20% 100%, rgba(20, 40, 80, .35), transparent 70%);
+    filter: blur(70px); opacity: .7; transition: background 600ms ease;
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.5));
+  }
+
+  /* Top bar */
+  .top {
+    position: relative; z-index: 2; height: 64px; flex: none;
+    display: flex; align-items: center; padding: 0 34px; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: .22em; }
+  .brand img { width: 17px; height: 17px; border-radius: 4px; }
+  .top .right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+  .icon-btn {
+    width: 26px; height: 26px; display: grid; place-items: center; border: 0; background: none;
+    color: var(--dim); cursor: pointer; transition: color .16s;
+  }
+  .icon-btn:hover, .icon-btn.on { color: var(--text); }
+  .clock { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--muted); }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(140deg, #8c9bff, #38d9f0);
+    display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #071018;
+  }
+
+  /* Main layout */
+  .content {
+    position: relative; z-index: 2; flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 1fr auto;
+    gap: 0 44px; padding: 6px 44px 0;
+  }
+
+  /* Mini list */
+  .list-wrap { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .label {
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--dim); margin-bottom: 14px;
+  }
+  .minilist { display: flex; flex-direction: column; overflow-y: auto; padding-right: 6px; }
+  .minilist::-webkit-scrollbar { width: 6px; }
+  .minilist::-webkit-scrollbar-thumb { background: var(--line); }
+  .item {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    padding: 10px 10px 10px 14px; border-radius: 8px; cursor: pointer;
+    color: var(--muted); transition: background .16s, color .16s;
+    border: 0; background: none; font: inherit; text-align: left; width: 100%;
+  }
+  .item:hover { background: rgba(255,255,255,.04); color: var(--text); }
+  .item .bar {
+    position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 2px;
+    background: transparent; transition: background .16s;
+  }
+  .item.selected { color: var(--text); background: rgba(255,255,255,.05); }
+  .item.selected .bar { background: #fff; box-shadow: 0 0 14px rgba(255,255,255,.5); }
+  .item .ico {
+    width: 34px; height: 34px; flex: none; border-radius: 7px; overflow: hidden;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, var(--i1, #22293a), #0b0d13 80%);
+    border: 1px solid var(--line);
+  }
+  .item .ico svg { width: 58%; height: 58%; opacity: .9; }
+  .item .txt { min-width: 0; flex: 1; }
+  .item .txt b {
+    display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .item .txt span { display: block; margin-top: 2px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .08em; color: var(--dim); }
+  .item .run { width: 5px; height: 5px; border-radius: 50%; background: #7cf2a8; box-shadow: 0 0 8px rgba(124,242,168,.8); }
+
+  /* Hero */
+  .hero { display: flex; align-items: center; gap: 32px; min-height: 0; padding-bottom: 26px; }
+  .hero-art {
+    width: clamp(200px, 25vw, 280px); height: clamp(200px, 25vw, 280px); flex: none; border-radius: 18px; overflow: hidden;
+    position: relative; border: 1px solid var(--line-2);
+    display: grid; place-items: center;
+    background:
+      radial-gradient(120% 100% at 50% 0%, var(--a1, rgba(255,255,255,.16)), transparent 62%),
+      linear-gradient(160deg, var(--a2, #1a1d2a), #07080c 82%);
+    box-shadow: 0 50px 90px -40px rgba(0,0,0,.9), 0 0 90px -20px var(--glow, rgba(120,140,255,.4));
+    transition: background .5s, box-shadow .5s;
+  }
+  .hero-art svg { width: 40%; height: 40%; filter: drop-shadow(0 18px 32px rgba(0,0,0,.6)); }
+  .hero-art .tag {
+    position: absolute; left: 18px; top: 16px; font-family: var(--mono);
+    font-size: 8.5px; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.55);
+  }
+  .hero-info { min-width: 0; }
+  .hero-info h1 { margin: 0; font-size: clamp(30px, 3.6vw, 42px); font-weight: 300; letter-spacing: -.01em; line-height: 1.05; }
+  .hero-meta {
+    display: flex; align-items: center; gap: 10px; margin-top: 14px;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  }
+  .hero-meta i { width: 2px; height: 2px; border-radius: 50%; background: var(--dim); }
+  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .pill {
+    height: 38px; padding: 0 26px; border-radius: 999px; border: 1px solid var(--line-2);
+    background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap;
+    cursor: pointer; transition: all .16s;
+  }
+  .pill:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
+  .pill.primary { background: #fff; color: #0a0c12; border-color: transparent; font-weight: 600; }
+  .pill.primary:hover { transform: translateY(-1px); background: #fff; }
+  .hero-desc { margin-top: 22px; max-width: 440px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+
+  /* Optimizer strip */
+  .optimizer {
+    grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 18px 0 20px;
+    display: flex; align-items: center; gap: 36px; flex-wrap: wrap;
+  }
+  .opt-title { display: flex; flex-direction: column; gap: 4px; }
+  .opt-title b { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+  .opt-title span { font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .toggles { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
+  .tog { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .tog span { font-size: 11.5px; color: var(--muted); }
+  .switch {
+    width: 30px; height: 16px; border-radius: 999px; border: 1px solid var(--line-2);
+    background: rgba(0,0,0,.4); position: relative; transition: background .16s, border-color .16s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--dim); transition: all .16s;
+  }
+  .tog.on .switch { background: rgba(255,255,255,.9); border-color: #fff; }
+  .tog.on .switch::after { left: 16px; background: #0a0c12; }
+  .tog.on span { color: var(--text); }
+  .optimizer .right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .cache-stat { font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
+  .cache-stat b { color: var(--muted); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="glow" id="glow"></div>
+  <div class="vignette"></div>
+
+  <header class="top">
+    <div class="brand"><img src="../src-tauri/icons/128x128@2x.png" alt="" /> REDLINE</div>
+    <div class="right">
+      <button class="icon-btn" aria-label="Search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="icon-btn" aria-label="Optimizer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></button>
+      <button class="icon-btn on" aria-label="Library"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <button class="icon-btn" aria-label="Settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg></button>
+      <span class="clock">15:52</span>
+      <div class="avatar">N</div>
+    </div>
+  </header>
+
+  <div class="content">
+    <!-- Mini list -->
+    <div class="list-wrap">
+      <div class="label">Library / 06</div>
+      <div class="minilist" id="minilist"></div>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-art" id="heroArt">
+        <span class="tag" id="heroTag">01 / STEAM</span>
+        <svg viewBox="0 0 24 24" id="heroGlyph"></svg>
+      </div>
+      <div class="hero-info">
+        <h1 id="heroName">Elden Ring</h1>
+        <div class="hero-meta" id="heroMeta"></div>
+        <div class="hero-actions">
+          <button class="pill primary">Play</button>
+          <button class="pill">Boost &amp; Launch</button>
+          <button class="pill">Details</button>
+        </div>
+        <p class="hero-desc" id="heroDesc">Open world action RPG.</p>
+      </div>
+    </div>
+
+    <!-- Optimizer -->
+    <section class="optimizer" aria-label="Optimizer">
+      <div class="opt-title"><b>Optimizer</b><span>Boost profile</span></div>
+      <div class="toggles" id="toggles">
+        <div class="tog on"><span class="switch"></span><span>Power plan</span></div>
+        <div class="tog on"><span class="switch"></span><span>Priority</span></div>
+        <div class="tog on"><span class="switch"></span><span>GPU binding</span></div>
+        <div class="tog"><span class="switch"></span><span>Cache before launch</span></div>
+      </div>
+      <div class="right">
+        <span class="cache-stat">Cache <b>2.4 GB</b></span>
+        <button class="pill" style="height:30px;padding:0 18px;font-size:11.5px">Scan caches</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const games = [
+    { name: "Elden Ring", time: "126 h", size: "56.2 GB", src: "Steam", desc: "Open world action RPG set in the Lands Between.", i1: "#3b2f6e", a1: "rgba(150,120,255,.35)", a2: "#241b45", glow: "rgba(140,110,255,.45)", glyph: "sword" },
+    { name: "Cyberpunk 2077", time: "98 h", size: "74.8 GB", src: "Steam", desc: "Open world RPG in Night City.", i1: "#5e3a14", a1: "rgba(255,190,80,.32)", a2: "#3a2510", glow: "rgba(255,170,70,.4)", glyph: "chip" },
+    { name: "Hades II", time: "41 h", size: "12.4 GB", src: "Steam", desc: "Roguelike action from Supergiant.", i1: "#5e1a24", a1: "rgba(255,90,90,.34)", a2: "#3a1018", glow: "rgba(255,90,90,.4)", glyph: "flame" },
+    { name: "Forza Horizon 5", time: "63 h", size: "110 GB", src: "Steam", desc: "Open world racing in Mexico.", i1: "#123a4a", a1: "rgba(60,200,220,.32)", a2: "#0d2a38", glow: "rgba(60,200,220,.4)", glyph: "wheel" },
+    { name: "Baldur's Gate 3", time: "152 h", size: "122 GB", src: "Steam", desc: "Party-based RPG set in Faerûn.", i1: "#1d4030", a1: "rgba(130,230,160,.28)", a2: "#122c22", glow: "rgba(120,220,150,.35)", glyph: "dice" },
+    { name: "Risk of Rain 2", time: "20 h", size: "6.1 GB", src: "Local", desc: "Co-op roguelike shooter.", i1: "#22305e", a1: "rgba(120,160,255,.3)", a2: "#141c33", glow: "rgba(110,150,255,.4)", glyph: "orbit" },
+  ];
+  const glyphs = {
+    sword: '<path d="M14 3l7 7-9 9-3-3 9-9z" fill="rgba(255,255,255,.92)"/><path d="M6 12l6 6M3 21l4-4" stroke="rgba(255,255,255,.92)" stroke-width="2" fill="none"/>',
+    chip:  '<rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.8"/><rect x="9.5" y="9.5" width="5" height="5" fill="rgba(255,255,255,.92)"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="rgba(255,255,255,.92)" stroke-width="1.6"/>',
+    flame: '<path d="M12 2c4 5 7 8 7 12a7 7 0 01-14 0c0-2 1-4 3-6 0 2 1 3 2 3 1-3 1-6 2-9z" fill="rgba(255,255,255,.92)"/>',
+    wheel: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="rgba(255,255,255,.92)"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5" stroke="rgba(255,255,255,.92)" stroke-width="1.6"/>',
+    dice:  '<path d="M12 2l9 6v8l-9 6-9-6V8z" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.8"/><path d="M12 2v20M3 8l18 8M21 8L3 16" stroke="rgba(255,255,255,.65)" stroke-width="1"/>',
+    orbit: '<circle cx="12" cy="12" r="3.6" fill="rgba(255,255,255,.92)"/><ellipse cx="12" cy="12" rx="10" ry="4.4" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.5" transform="rotate(-28 12 12)"/>',
+  };
+
+  const list = document.getElementById("minilist");
+  list.innerHTML = games.map((g, i) => `
+    <button class="item ${i === 0 ? "selected" : ""}" data-i="${i}">
+      <span class="bar"></span>
+      <span class="ico" style="--i1:${g.i1}"><svg viewBox="0 0 24 24">${glyphs[g.glyph]}</svg></span>
+      <span class="txt"><b>${g.name}</b><span>${g.time} · ${g.size}</span></span>
+      ${i === 0 ? '<span class="run"></span>' : ""}
+    </button>`).join("");
+
+  function select(i) {
+    const g = games[i];
+    document.querySelectorAll(".item").forEach((el, j) => el.classList.toggle("selected", i === j));
+    const art = document.getElementById("heroArt");
+    art.style.setProperty("--a1", g.a1);
+    art.style.setProperty("--a2", g.a2);
+    art.style.setProperty("--glow", g.glow);
+    document.getElementById("glow").style.setProperty("--c1", g.glow);
+    document.getElementById("heroTag").textContent = `${String(i + 1).padStart(2, "0")} / ${g.src.toUpperCase()}`;
+    document.getElementById("heroGlyph").innerHTML = glyphs[g.glyph];
+    document.getElementById("heroName").textContent = g.name;
+    document.getElementById("heroMeta").innerHTML = `<span>${g.time} played</span><i></i><span>${g.size}</span><i></i><span>${g.src}</span>`;
+    document.getElementById("heroDesc").textContent = g.desc;
+  }
+  list.addEventListener("click", (e) => {
+    const item = e.target.closest(".item");
+    if (item) select(Number(item.dataset.i));
+  });
+  document.getElementById("toggles").addEventListener("click", (e) => {
+    const tog = e.target.closest(".tog");
+    if (tog) tog.classList.toggle("on");
+  });
+  select(0);
+</script>
+</body>
+</html>

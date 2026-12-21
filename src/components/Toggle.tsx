@@ -19,17 +19,17 @@ export default function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 shrink-0 rounded-[2px] border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`relative h-4 w-[30px] shrink-0 rounded-full border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40 ${
         checked
-          ? "border-amber/70 bg-amber/20"
-          : "border-line bg-black/40"
+          ? "border-white bg-white"
+          : "border-white/[0.16] bg-black/40"
       }`}
     >
       <span
-        className={`absolute top-[3px] h-3 w-3 rounded-[1px] transition-all duration-150 ${
+        className={`absolute top-[2px] h-2.5 w-2.5 rounded-full transition-all duration-150 ${
           checked
-            ? "left-[19px] bg-amber shadow-[0_0_8px_rgba(242,181,68,0.8)]"
-            : "left-[3px] bg-line-2"
+            ? "left-[16px] bg-[#0a0c12]"
+            : "left-[2px] bg-white/30"
         }`}
       />
     </button>

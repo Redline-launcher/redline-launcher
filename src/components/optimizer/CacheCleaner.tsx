@@ -123,7 +123,7 @@ export default function CacheCleaner() {
       </p>
 
       {/* Static shader warning */}
-      <div className="mt-4 flex items-start gap-2.5 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+      <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
         <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-300" />
         <span>
           Cleaning shaders causes a brief stutter on the first launch while
@@ -148,7 +148,7 @@ export default function CacheCleaner() {
                   onClick={() => toggleCategory(cat)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                     on
-                      ? "border-[#f2b544]/40 bg-[#f2b544]/15 text-[#f2b544]"
+                      ? "border-[#ffffff]/40 bg-[#ffffff]/15 text-[#ffffff]"
                       : "border-line bg-[#0c0d10] text-dim hover:text-muted"
                   }`}
                 >
@@ -185,7 +185,7 @@ export default function CacheCleaner() {
 
       {/* Result card */}
       {cacheResult && (
-        <div className="mt-4 rounded-[3px] border border-emerald-400/25 bg-emerald-400/[0.06] p-4">
+        <div className="mt-4 rounded-lg border border-emerald-400/25 bg-emerald-400/[0.06] p-4">
           <div className="flex items-start gap-3">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-400" />
             <div className="min-w-0 flex-1">
@@ -213,7 +213,7 @@ export default function CacheCleaner() {
                 {cacheResult.skipped.length})
               </button>
               {showSkipped && (
-                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-[3px] border border-line bg-black/25 p-2.5">
+                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-line bg-black/25 p-2.5">
                   {cacheResult.skipped.map((skip) => (
                     <div
                       key={`${skip.path}-${skip.reason}`}
@@ -276,7 +276,7 @@ export default function CacheCleaner() {
         title="Before you clean caches"
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-3 text-sm leading-relaxed text-amber-200/90">
+          <div className="flex items-start gap-3 rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-3 text-sm leading-relaxed text-amber-200/90">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-300" />
             <span>
               Cleaning shader caches (DirectX, NVIDIA, AMD) causes a brief

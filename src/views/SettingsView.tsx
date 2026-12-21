@@ -347,9 +347,9 @@ export default function SettingsView() {
             {settings.watched_folders.map((folder) => (
               <li
                 key={folder}
-                className="flex items-center gap-3 rounded-[3px] border border-line bg-[#0c0d10] px-3 py-2"
+                className="flex items-center gap-3 rounded-lg border border-line bg-white/[0.03] px-3 py-2"
               >
-                <FolderOpen size={14} className="shrink-0 text-[#f2b544]" />
+                <FolderOpen size={14} className="shrink-0 text-white/70" />
                 <span
                   className="numeric min-w-0 flex-1 truncate text-xs text-muted"
                   title={folder}

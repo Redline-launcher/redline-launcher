@@ -70,8 +70,8 @@ export default function LaunchProgressModal({ open }: LaunchProgressModalProps) 
             </div>
           </>
         ) : (
-          <div className="flex items-center gap-3 rounded-[3px] border border-line bg-[#0c0d10] px-4 py-3 text-sm text-muted">
-            <Loader2 size={16} className="animate-spin text-[#f2b544]" />
+          <div className="flex items-center gap-3 rounded-lg border border-line bg-[#0c0d10] px-4 py-3 text-sm text-muted">
+            <Loader2 size={16} className="animate-spin text-[#ffffff]" />
             Preparing the boost profile and scanning caches...
           </div>
         )}
