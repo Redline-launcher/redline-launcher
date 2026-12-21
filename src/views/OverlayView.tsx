@@ -1,6 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState } from "react";
-import redlineIcon from "../assets/redline-icon.png";
 import { api } from "../lib/ipc";
 import { formatBytes } from "../lib/format";
 import type { SystemSample } from "../lib/types";
@@ -116,13 +115,8 @@ export default function OverlayView() {
   return (
     <div
       data-tauri-drag-region
-      className="fixed inset-0 flex items-center gap-3 px-3"
+      className="fixed inset-0 flex items-center border-0 px-3 outline-none"
     >
-      <img
-        src={redlineIcon}
-        alt=""
-        className="h-6 w-6 shrink-0 rounded-md drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
-      />
       <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(58px,1fr))] gap-3">
         <Stat label="CPU" value={`${cpu}%`} ratio={cpu / 100} />
         <Stat
