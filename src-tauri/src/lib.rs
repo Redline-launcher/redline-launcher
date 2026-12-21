@@ -1,5 +1,6 @@
-pub mod cache;
+﻿pub mod cache;
 pub mod db;
+pub mod library;
 pub mod win;
 
 #[tauri::command]
