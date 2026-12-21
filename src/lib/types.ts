@@ -257,6 +257,14 @@ export interface BackgroundApp {
   memory: number;
 }
 
+export interface StartupApp {
+  name: string;
+  command: string;
+  hive: string;
+  enabled: boolean;
+  own: boolean;
+}
+
 export interface HistoryEntry {
   id: number;
   at: number;

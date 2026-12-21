@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../lib/ipc";
 import { formatBytes, formatRelative } from "../lib/format";
 import { useStore } from "../lib/store";
-import type { BackgroundApp, HistoryEntry, PowerPlan, QuickBoostMode } from "../lib/types";
+import type {
+  BackgroundApp,
+  HistoryEntry,
+  PowerPlan,
+  QuickBoostMode,
+  StartupApp,
+} from "../lib/types";
 
 function errorMessage(err: unknown): string {
   if (typeof err === "string") return err;
@@ -51,18 +57,21 @@ export default function PerformanceCenter() {
   const [plans, setPlans] = useState<PowerPlan[]>([]);
   const [apps, setApps] = useState<BackgroundApp[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [startup, setStartup] = useState<StartupApp[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
 
   const load = useCallback(async () => {
-    const [p, a, h] = await Promise.allSettled([
+    const [p, a, h, s] = await Promise.allSettled([
       api.getPowerPlans(),
       api.listBackgroundApps(),
       api.listHistory(),
+      api.listStartupApps(),
     ]);
     if (p.status === "fulfilled") setPlans(p.value);
     if (a.status === "fulfilled") setApps(a.value);
     if (h.status === "fulfilled") setHistory(h.value);
+    if (s.status === "fulfilled") setStartup(s.value);
   }, []);
 
   useEffect(() => {
@@ -303,6 +312,70 @@ export default function PerformanceCenter() {
                     </button>
                   ))}
                 </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Startup apps */}
+      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+        <SectionHead
+          icon={<Zap size={13} />}
+          title="Startup applications"
+          tag={`${startup.filter((a) => a.enabled).length} enabled`}
+        />
+        <p className="mt-1.5 text-[10px] text-white/30">
+          Per-user entries are moved to a Redline backup key when disabled, so
+          they can always be enabled again. Machine-wide entries are read-only.
+        </p>
+        <div className="mt-2 max-h-56 overflow-y-auto pr-1">
+          {startup.length === 0 ? (
+            <p className="py-3 text-center text-[11.5px] text-white/30">
+              No startup entries found.
+            </p>
+          ) : (
+            startup.map((entry) => (
+              <div
+                key={`${entry.hive}-${entry.name}`}
+                className="flex items-center gap-2.5 border-b border-white/[0.05] py-1.5 last:border-b-0"
+              >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    entry.enabled
+                      ? "bg-signal shadow-[0_0_8px_rgba(92,242,161,0.7)]"
+                      : "bg-white/15"
+                  }`}
+                />
+                <span className="min-w-0 flex-1 truncate text-[11.5px] text-white/65" title={entry.command}>
+                  {entry.name}
+                  {entry.own && (
+                    <span className="ml-2 font-mono text-[7.5px] uppercase tracking-[0.1em] text-[#ff5d5d]">
+                      Redline
+                    </span>
+                  )}
+                </span>
+                <span className="chip shrink-0">{entry.hive}</span>
+                {entry.hive === "hkcu" ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void run(
+                        `startup-${entry.name}`,
+                        () => api.setStartupApp(entry.name, !entry.enabled),
+                        `${entry.name} ${entry.enabled ? "disabled" : "enabled"}`
+                      )
+                    }
+                    disabled={busy !== null}
+                    className="shrink-0 rounded-md border border-white/[0.1] px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.08em] text-white/50 transition hover:border-white/[0.25] hover:text-white disabled:opacity-40"
+                  >
+                    {busy === `startup-${entry.name}` ? "..." : entry.enabled ? "Disable" : "Enable"}
+                  </button>
+                ) : (
+                  <span className="shrink-0 font-mono text-[8px] uppercase tracking-[0.08em] text-white/25">
+                    System
+                  </span>
+                )}
               </div>
             ))
           )}

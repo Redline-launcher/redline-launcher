@@ -18,6 +18,7 @@ import type {
   RunningInfo,
   ScanSummary,
   Settings,
+  StartupApp,
   Stats,
   SystemReport,
 } from "./types";
@@ -73,6 +74,9 @@ export const api = {
     invoke<void>("set_app_priority", { pid, priority }),
   listHistory: () => invoke<HistoryEntry[]>("list_history"),
   undoHistory: (id: number) => invoke<void>("undo_history", { id }),
+  listStartupApps: () => invoke<StartupApp[]>("list_startup_apps"),
+  setStartupApp: (name: string, enabled: boolean) =>
+    invoke<void>("set_startup_app", { name, enabled }),
   openDataFolder: () => invoke<void>("open_data_folder"),
 };
 

@@ -471,6 +471,30 @@ pub fn set_app_priority(
 }
 
 #[tauri::command]
+pub fn list_startup_apps() -> Vec<crate::startup::StartupApp> {
+    crate::startup::list_apps()
+}
+
+#[tauri::command]
+pub fn set_startup_app(
+    state: State<AppState>,
+    name: String,
+    enabled: bool,
+) -> Result<(), String> {
+    crate::startup::set_enabled(&name, enabled).map_err(|e| e.to_string())?;
+    record_history(
+        &state,
+        "startup_app",
+        &format!(
+            "Startup app {name} {}",
+            if enabled { "enabled" } else { "disabled" }
+        ),
+        Some(serde_json::json!({ "name": name, "enabled": !enabled })),
+    );
+    Ok(())
+}
+
+#[tauri::command]
 pub fn list_history(state: State<AppState>) -> Result<Vec<HistoryEntry>, String> {
     state
         .db
@@ -503,6 +527,17 @@ fn undo_entry(app: &AppHandle, state: &AppState, entry: &HistoryEntry) -> Result
                     .unwrap_or_else(|| "Could not change the power plan".into()));
             }
             Ok(())
+        }
+        "startup_app" => {
+            let name = undo
+                .get("name")
+                .and_then(|v| v.as_str())
+                .ok_or("Missing startup app in history")?;
+            let enabled = undo
+                .get("enabled")
+                .and_then(|v| v.as_bool())
+                .ok_or("Missing startup app state in history")?;
+            crate::startup::set_enabled(name, enabled).map_err(|e| e.to_string())
         }
         "process_priority" => {
             let pid = undo
