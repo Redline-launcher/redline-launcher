@@ -1,6 +1,7 @@
 ﻿import { useEffect } from "react";
 import BoostToggles from "../components/optimizer/BoostToggles";
 import CacheCleaner from "../components/optimizer/CacheCleaner";
+import PerformanceCenter from "../components/PerformanceCenter";
 import SystemReportStrip from "../components/optimizer/SystemReportStrip";
 import { useStore } from "../lib/store";
 
@@ -30,6 +31,8 @@ export default function OptimizerView() {
           terms.
         </p>
       </header>
+
+      <PerformanceCenter />
 
       <SystemReportStrip report={report} />
 

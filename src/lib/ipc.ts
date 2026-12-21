@@ -5,12 +5,16 @@
 // returned payloads) keep their snake_case JSON field names.
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  BackgroundApp,
   CacheCategory,
   CachePlan,
   CacheResult,
   CacheRun,
   Game,
   GamePatch,
+  HistoryEntry,
+  PowerPlan,
+  QuickBoostMode,
   RunningInfo,
   ScanSummary,
   Settings,
@@ -58,6 +62,17 @@ export const api = {
     gameId: number | null
   ) => invoke<CacheResult>("clean_caches", { planId, categories, gameId }),
   getCacheHistory: () => invoke<CacheRun[]>("get_cache_history"),
+
+  // Performance center
+  quickBoost: (mode: QuickBoostMode) => invoke<void>("quick_boost", { mode }),
+  revertBoost: () => invoke<void>("revert_boost"),
+  getPowerPlans: () => invoke<PowerPlan[]>("get_power_plans"),
+  setPowerPlan: (guid: string) => invoke<void>("set_power_plan", { guid }),
+  listBackgroundApps: () => invoke<BackgroundApp[]>("list_background_apps"),
+  setAppPriority: (pid: number, priority: "low" | "normal" | "high") =>
+    invoke<void>("set_app_priority", { pid, priority }),
+  listHistory: () => invoke<HistoryEntry[]>("list_history"),
+  undoHistory: (id: number) => invoke<void>("undo_history", { id }),
   openDataFolder: () => invoke<void>("open_data_folder"),
 };
 

@@ -1,6 +1,7 @@
 ﻿//! Power plan control via powrprof (no powercfg subprocess).
 
 use anyhow::{anyhow, Result};
+use serde::Serialize;
 use windows::core::GUID;
 use windows::Win32::Foundation::{LocalFree, ERROR_MORE_DATA, ERROR_SUCCESS, HLOCAL};
 use windows::Win32::System::Power::{
@@ -90,6 +91,30 @@ pub fn set_active_plan(guid: &str) -> Result<()> {
     Ok(())
 }
 
+/// One installed power plan, as the Performance page lists it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct PowerPlan {
+    pub guid: String,
+    pub name: String,
+    pub active: bool,
+}
+
+/// Every installed power plan with friendly names, active flag included.
+pub fn list_plans() -> Vec<PowerPlan> {
+    let active = active_plan_guid().unwrap_or_default();
+    scheme_guids()
+        .iter()
+        .map(|g| {
+            let guid = guid_to_string(g);
+            PowerPlan {
+                name: plan_friendly_name(&guid).unwrap_or_else(|| guid.clone()),
+                active: guid == active,
+                guid,
+            }
+        })
+        .collect()
+}
+
 pub fn power_scheme_exists(guid: &str) -> bool {
     match parse_guid(guid) {
         Some(g) => scheme_guids().iter().any(|s| *s == g),
@@ -165,6 +190,18 @@ mod tests {
     fn high_performance_scheme_exists_with_name() {
         assert!(power_scheme_exists(PLAN_HIGH_PERFORMANCE));
         assert!(plan_friendly_name(PLAN_HIGH_PERFORMANCE).is_some());
+    }
+
+    #[test]
+    fn list_plans_includes_the_active_plan() {
+        let plans = list_plans();
+        assert!(!plans.is_empty());
+        assert!(plans.iter().all(|p| p.guid.len() == 36 && !p.name.is_empty()));
+        let active = plans.iter().filter(|p| p.active).count();
+        assert!(active <= 1, "at most one active plan");
+        if let Ok(current) = active_plan_guid() {
+            assert!(plans.iter().any(|p| p.guid == current && p.active));
+        }
     }
 
     #[test]

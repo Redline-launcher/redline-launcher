@@ -8,15 +8,18 @@ use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
+use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows::Win32::System::Threading::{
     GetPriorityClass, OpenProcess, QueryFullProcessImageNameW, SetPriorityClass, TerminateProcess,
-    WaitForSingleObject, PROCESS_CREATION_FLAGS, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_SET_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    WaitForSingleObject, PROCESS_CREATION_FLAGS, PROCESS_NAME_WIN32, PROCESS_QUERY_INFORMATION,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SYNCHRONIZE,
+    PROCESS_TERMINATE, PROCESS_VM_READ,
 };
 
 pub const PRIORITY_IDLE: u32 = 0x40;
 pub const PRIORITY_NORMAL: u32 = 0x20;
 pub const PRIORITY_HIGH: u32 = 0x80;
+pub const PRIORITY_BELOW_NORMAL: u32 = 0x4000;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProcessEntry {
@@ -183,6 +186,28 @@ pub fn set_priority(pid: u32, class: u32) -> Result<()> {
         .map_err(|e| anyhow!("SetPriorityClass({pid}, {class:#x}) failed: {e}"))
 }
 
+/// Working-set bytes of `pid`, or 0 when the process cannot be queried.
+pub fn memory_bytes(pid: u32) -> u64 {
+    let access = PROCESS_QUERY_INFORMATION | PROCESS_VM_READ;
+    let Ok(h) = (unsafe { OpenProcess(access, false, pid) }) else {
+        return 0;
+    };
+    let handle = ProcHandle(h);
+    let mut counters = PROCESS_MEMORY_COUNTERS::default();
+    let ok = unsafe {
+        K32GetProcessMemoryInfo(
+            handle.raw(),
+            &mut counters,
+            std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+        )
+    };
+    if ok.as_bool() {
+        counters.WorkingSetSize as u64
+    } else {
+        0
+    }
+}
+
 fn terminate_pid(pid: u32) -> Result<()> {
     let handle = open_process(pid)?;
     unsafe { TerminateProcess(handle.raw(), 1) }
@@ -263,6 +288,13 @@ mod tests {
         assert_eq!(PRIORITY_IDLE, 0x40);
         assert_eq!(PRIORITY_NORMAL, 0x20);
         assert_eq!(PRIORITY_HIGH, 0x80);
+        assert_eq!(PRIORITY_BELOW_NORMAL, 0x4000);
+    }
+
+    #[test]
+    fn memory_bytes_reads_our_own_process() {
+        assert!(memory_bytes(std::process::id()) > 0);
+        assert_eq!(memory_bytes(999_999_999), 0);
     }
 
     #[test]

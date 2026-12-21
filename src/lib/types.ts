@@ -241,6 +241,30 @@ export interface HelperStatusEvent {
   connected: boolean;
 }
 
+export type QuickBoostMode = "safe" | "performance";
+
+export interface PowerPlan {
+  guid: string;
+  name: string;
+  active: boolean;
+}
+
+export interface BackgroundApp {
+  pid: number;
+  name: string;
+  exe_path: string;
+  priority: number | null;
+  memory: number;
+}
+
+export interface HistoryEntry {
+  id: number;
+  at: number;
+  kind: string;
+  summary: string;
+  undo: unknown | null;
+}
+
 export interface GameStat {
   game_id: number;
   name: string;

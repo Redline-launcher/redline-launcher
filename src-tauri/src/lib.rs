@@ -79,6 +79,14 @@ pub fn run() {
             commands::optimizer::clean_caches,
             commands::optimizer::get_cache_history,
             commands::optimizer::open_data_folder,
+            commands::optimizer::quick_boost,
+            commands::optimizer::revert_boost,
+            commands::optimizer::get_power_plans,
+            commands::optimizer::set_power_plan,
+            commands::optimizer::list_background_apps,
+            commands::optimizer::set_app_priority,
+            commands::optimizer::list_history,
+            commands::optimizer::undo_history,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Redline")

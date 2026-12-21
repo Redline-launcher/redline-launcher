@@ -4,16 +4,22 @@
 use crate::cache::categories::CacheRoots;
 use crate::cache::clean::{clean, CacheProgress, CacheResult};
 use crate::cache::scan::{scan, CachePlan};
+use crate::boost::pipeline::{apply_prelaunch, prelaunch_guard, restore_pending};
 use crate::db::cache_runs::{list_cache_runs, CacheRun};
-use crate::db::games::get_game;
-use crate::db::settings::{save_settings as persist_settings, Settings};
+use crate::db::games::{get_game, Game};
+use crate::db::history::{self, HistoryEntry};
+use crate::db::settings::{save_settings as persist_settings, BoostSettings, Settings};
 use crate::events::{CachePhase, CacheProgressEvent, EVT_CACHE_DONE, EVT_CACHE_PROGRESS};
 use crate::helper::protocol::HelperOp;
 use crate::helper::{call_helper, ensure_helper as start_helper};
 use crate::state::{data_dir, AppState};
 use crate::win::gpu::{self, AdapterInfo};
 use crate::win::power;
-use crate::win::process::snapshot_processes;
+use crate::win::process::{
+    current_exe_name, get_priority, memory_bytes, set_priority, snapshot_processes,
+    PRIORITY_BELOW_NORMAL, PRIORITY_HIGH, PRIORITY_NORMAL,
+};
+use serde::Deserialize;
 use crate::win::sysstate::{self, HagsMode};
 use crate::win::topology::{self, CpuSet};
 use serde::Serialize;
@@ -267,6 +273,275 @@ pub fn open_data_folder(_state: State<AppState>) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+// ---- Phase 2: Performance Center -----------------------------------------
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum QuickBoostMode {
+    Safe,
+    Performance,
+}
+
+/// What a quick boost applies: nothing game-specific, and the mode decides how
+/// aggressive it is. Safe stays fully reversible (no standby purge, no
+/// throttling); Performance adds both.
+pub fn quick_boost_settings(base: &BoostSettings, mode: QuickBoostMode) -> BoostSettings {
+    let mut s = base.clone();
+    s.gpu_binding = false;
+    s.cache_before_launch = false;
+    s.process_priority = false;
+    s.pcore_affinity = false;
+    match mode {
+        QuickBoostMode::Safe => {
+            s.ram_trim = false;
+            s.background_throttle = false;
+        }
+        QuickBoostMode::Performance => {
+            s.ram_trim = true;
+            s.background_throttle = true;
+        }
+    }
+    s
+}
+
+/// Minimal game context for a quick boost. GPU binding and cache cleaning are
+/// forced off in `quick_boost_settings`, so the empty paths are never used.
+fn quick_boost_game() -> Game {
+    Game {
+        id: 0,
+        name: "Quick Boost".into(),
+        description: String::new(),
+        exe_path: String::new(),
+        args: String::new(),
+        cover_path: None,
+        install_dir: None,
+        install_size: 0,
+        source: "manual".into(),
+        external_id: None,
+        temp_dirs: Vec::new(),
+        added_at: 0,
+        last_played: None,
+        playtime_seconds: 0,
+        favorite: false,
+    }
+}
+
+fn record_history(
+    state: &AppState,
+    kind: &str,
+    summary: &str,
+    undo: Option<serde_json::Value>,
+) {
+    let at = chrono::Utc::now().timestamp();
+    let _ = state
+        .db
+        .with_conn(|conn| history::add(conn, at, kind, summary, undo.as_ref()));
+}
+
+/// Applies the boost profile without launching a game.
+#[tauri::command]
+pub async fn quick_boost(app: AppHandle, mode: QuickBoostMode) -> Result<(), String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = handle.state::<AppState>();
+        let _guard = state
+            .boost_guard
+            .try_lock()
+            .map_err(|_| "another boost is already in progress".to_string())?;
+        prelaunch_guard(&state.db)?;
+        let settings = quick_boost_settings(&lock_settings(&state).boost, mode);
+        if settings.power_plan || settings.ram_trim {
+            start_helper(&handle, &state);
+        }
+        apply_prelaunch(&handle, &state, &quick_boost_game(), &settings)
+            .map_err(|e| e.to_string())?;
+        let label = if mode == QuickBoostMode::Safe {
+            "safe"
+        } else {
+            "performance"
+        };
+        record_history(
+            &state,
+            "quick_boost",
+            &format!("Quick Boost applied ({label})"),
+            Some(serde_json::json!({})),
+        );
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Restores the snapshot taken by the last boost (game boost or quick boost).
+#[tauri::command]
+pub fn revert_boost(app: AppHandle, state: State<AppState>) -> Result<(), String> {
+    let _guard = state
+        .boost_guard
+        .try_lock()
+        .map_err(|_| "another boost is already in progress".to_string())?;
+    restore_pending(&app, &state);
+    record_history(&state, "revert", "Restored the previous system settings", None);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn get_power_plans() -> Vec<power::PowerPlan> {
+    power::list_plans()
+}
+
+#[tauri::command]
+pub fn set_power_plan(
+    app: AppHandle,
+    state: State<AppState>,
+    guid: String,
+) -> Result<(), String> {
+    if !power::power_scheme_exists(&guid) {
+        return Err("Unknown power plan".into());
+    }
+    let previous = power::active_plan_guid().ok();
+    start_helper(&app, &state);
+    let response = call_helper(&state, HelperOp::PowerSet, Some(guid.as_str()))
+        .ok_or("Admin helper is not available")?;
+    if !response.ok {
+        return Err(response
+            .error
+            .unwrap_or_else(|| "Could not change the power plan".into()));
+    }
+    let name = power::plan_friendly_name(&guid).unwrap_or(guid);
+    record_history(
+        &state,
+        "power_plan",
+        &format!("Power plan set to {name}"),
+        previous.map(|g| serde_json::json!({ "guid": g })),
+    );
+    Ok(())
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct BackgroundApp {
+    pub pid: u32,
+    pub name: String,
+    pub exe_path: String,
+    pub priority: Option<u32>,
+    pub memory: u64,
+}
+
+/// Running processes, biggest memory first, capped so the list stays usable.
+#[tauri::command]
+pub fn list_background_apps() -> Vec<BackgroundApp> {
+    let mut apps: Vec<BackgroundApp> = snapshot_processes()
+        .into_iter()
+        .map(|p| BackgroundApp {
+            priority: get_priority(p.pid).ok(),
+            memory: memory_bytes(p.pid),
+            pid: p.pid,
+            name: p.name,
+            exe_path: p.exe_path,
+        })
+        .collect();
+    apps.sort_by(|a, b| b.memory.cmp(&a.memory).then_with(|| a.name.cmp(&b.name)));
+    apps.truncate(80);
+    apps
+}
+
+#[tauri::command]
+pub fn set_app_priority(
+    state: State<AppState>,
+    pid: u32,
+    priority: String,
+) -> Result<(), String> {
+    let class = match priority.as_str() {
+        "low" => PRIORITY_BELOW_NORMAL,
+        "normal" => PRIORITY_NORMAL,
+        "high" => PRIORITY_HIGH,
+        other => return Err(format!("Unknown priority: {other}")),
+    };
+    let previous = get_priority(pid).ok();
+    let exe = current_exe_name(pid).unwrap_or_default();
+    set_priority(pid, class).map_err(|e| e.to_string())?;
+    if let Some(prev) = previous {
+        record_history(
+            &state,
+            "process_priority",
+            &format!("{exe} priority changed"),
+            Some(serde_json::json!({ "pid": pid, "priority": prev, "name": exe })),
+        );
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn list_history(state: State<AppState>) -> Result<Vec<HistoryEntry>, String> {
+    state
+        .db
+        .with_conn(|conn| history::list(conn, 50))
+        .map_err(|e| e.to_string())
+}
+
+fn undo_entry(app: &AppHandle, state: &AppState, entry: &HistoryEntry) -> Result<(), String> {
+    let undo = entry.undo.as_ref().ok_or("This change cannot be undone")?;
+    match entry.kind.as_str() {
+        "quick_boost" => {
+            let _guard = state
+                .boost_guard
+                .try_lock()
+                .map_err(|_| "another boost is already in progress".to_string())?;
+            restore_pending(app, state);
+            Ok(())
+        }
+        "power_plan" => {
+            let guid = undo
+                .get("guid")
+                .and_then(|v| v.as_str())
+                .ok_or("Missing power plan in history")?;
+            start_helper(app, state);
+            let response = call_helper(state, HelperOp::PowerSet, Some(guid))
+                .ok_or("Admin helper is not available")?;
+            if !response.ok {
+                return Err(response
+                    .error
+                    .unwrap_or_else(|| "Could not change the power plan".into()));
+            }
+            Ok(())
+        }
+        "process_priority" => {
+            let pid = undo
+                .get("pid")
+                .and_then(|v| v.as_u64())
+                .ok_or("Missing process in history")? as u32;
+            let priority = undo
+                .get("priority")
+                .and_then(|v| v.as_u64())
+                .ok_or("Missing priority in history")? as u32;
+            let name = undo.get("name").and_then(|v| v.as_str()).unwrap_or_default();
+            if current_exe_name(pid).as_deref() != Some(name) {
+                return Err("That process is no longer running".into());
+            }
+            set_priority(pid, priority).map_err(|e| e.to_string())
+        }
+        other => Err(format!("Cannot undo a {other} change")),
+    }
+}
+
+#[tauri::command]
+pub fn undo_history(
+    app: AppHandle,
+    state: State<AppState>,
+    id: i64,
+) -> Result<(), String> {
+    let entry = state
+        .db
+        .with_conn(|conn| history::get(conn, id))
+        .map_err(|e| e.to_string())?
+        .ok_or("History entry not found")?;
+    undo_entry(&app, &state, &entry)?;
+    state
+        .db
+        .with_conn(|conn| history::remove(conn, id))
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -279,6 +554,25 @@ mod tests {
             name: name.into(),
             dedicated_vram: vram,
             is_software: false,
+        }
+    }
+
+    #[test]
+    fn quick_boost_modes_are_progressive_and_never_game_specific() {
+        let base = BoostSettings::default();
+        let safe = quick_boost_settings(&base, QuickBoostMode::Safe);
+        let performance = quick_boost_settings(&base, QuickBoostMode::Performance);
+
+        assert!(safe.power_plan && safe.game_mode);
+        assert!(!safe.ram_trim && !safe.background_throttle);
+        assert!(performance.ram_trim && performance.background_throttle);
+        assert!(performance.power_plan && performance.game_mode);
+
+        for s in [&safe, &performance] {
+            assert!(!s.gpu_binding);
+            assert!(!s.cache_before_launch);
+            assert!(!s.process_priority);
+            assert!(!s.pcore_affinity);
         }
     }
 
