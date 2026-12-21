@@ -1,5 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect } from "react";
+import GameDetail from "./components/GameDetail";
+import LaunchProgressModal from "./components/LaunchProgressModal";
 import Sidebar from "./components/Sidebar";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
@@ -27,6 +29,9 @@ const VIEW_TITLES: Record<View, string> = {
 
 export default function App() {
   const view = useStore((s) => s.view);
+  const cacheModalOpen = useStore(
+    (s) => s.launching !== null && Boolean(s.settings?.boost.cache_before_launch)
+  );
 
   useEffect(() => {
     let disposed = false;
@@ -140,6 +145,8 @@ export default function App() {
         </main>
         <Toasts />
       </div>
+      <GameDetail />
+      <LaunchProgressModal open={cacheModalOpen} />
     </div>
   );
 }
