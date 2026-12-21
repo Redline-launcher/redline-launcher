@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Redline - Hardware prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0b0d;
+    --panel: #0f1013;
+    --panel-2: #131418;
+    --line: #24262c;
+    --line-2: #31343c;
+    --text: #e8e9ec;
+    --muted: #8b8f99;
+    --dim: #5c6069;
+    --amber: #f2b544;
+    --green: #8ef0a6;
+    --red: #ff6b6b;
+    --font: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  /* Fine hardware texture */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      linear-gradient(rgba(255,255,255,.014) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.014) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05;
+    background: repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px);
+  }
+
+  .app { position: relative; height: 100vh; display: flex; flex-direction: column; }
+
+  /* ---------- Top bar ---------- */
+  .bar {
+    height: 40px; flex: none; display: flex; align-items: center; gap: 14px;
+    padding: 0 8px 0 14px; border-bottom: 1px solid var(--line);
+    background: #0c0d10; user-select: none;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 12px; letter-spacing: .18em; }
+  .brand img { width: 16px; height: 16px; border-radius: 3px; }
+  .brand em { font-style: normal; color: var(--dim); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
+  .bar-mid {
+    flex: 1; display: flex; justify-content: center; gap: 16px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--dim);
+  }
+  .bar-mid b { color: var(--muted); font-weight: 500; }
+  .winctl { display: flex; gap: 1px; }
+  .winctl button {
+    width: 36px; height: 26px; display: grid; place-items: center; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; border-radius: 2px;
+  }
+  .winctl button:hover { background: #1a1c21; color: #fff; border-color: var(--line); }
+  .winctl button.close:hover { background: #2a1113; color: var(--red); border-color: #4a1f22; }
+
+  .shell { flex: 1; min-height: 0; display: flex; }
+
+  /* ---------- Left rail ---------- */
+  .rail {
+    width: 208px; flex: none; display: flex; flex-direction: column;
+    border-right: 1px solid var(--line); background: var(--panel); padding: 16px 12px 12px;
+  }
+  .rail-label {
+    font-family: var(--mono); font-size: 9px; letter-spacing: .18em; color: var(--dim);
+    padding: 0 8px; margin: 14px 0 6px;
+  }
+  .rail-label:first-child { margin-top: 0; }
+  .nav {
+    display: flex; align-items: center; gap: 9px; padding: 8px 9px; margin-bottom: 2px;
+    color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: .02em;
+    border: 1px solid transparent; border-radius: 3px; cursor: pointer; text-decoration: none;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .nav:hover { background: #16181c; color: var(--text); }
+  .nav.active { background: var(--panel-2); border-color: var(--line-2); color: var(--text); }
+  .nav .idx {
+    font-family: var(--mono); font-size: 9px; color: var(--dim); width: 14px; flex: none;
+  }
+  .nav.active .idx { color: var(--amber); }
+  .nav svg { width: 14px; height: 14px; flex: none; opacity: .75; }
+  .nav .count {
+    margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--dim);
+    padding: 1px 5px; border: 1px solid var(--line); border-radius: 2px;
+  }
+  .nav .led { width: 5px; height: 5px; border-radius: 50%; background: var(--line-2); margin-left: auto; }
+  .nav.active .led { background: var(--amber); box-shadow: 0 0 8px rgba(242,181,68,.8); }
+
+  .rail-status {
+    margin-top: auto; border: 1px solid var(--line); border-radius: 3px; background: #0c0d10;
+  }
+  .rail-status .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; color: var(--dim);
+  }
+  .rail-status .row:last-child { border-bottom: 0; }
+  .rail-status b { font-weight: 500; color: var(--muted); }
+  .rail-status b.ok { color: var(--green); }
+  .rail-status b.warn { color: var(--amber); }
+  .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; margin-right: 5px; background: var(--line-2); }
+  .dot.ok { background: var(--green); box-shadow: 0 0 6px rgba(142,240,166,.7); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 6px rgba(242,181,68,.7); }
+
+  /* ---------- Main ---------- */
+  .main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .page { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px 14px; }
+  .page::-webkit-scrollbar { width: 9px; }
+  .page::-webkit-scrollbar-thumb { background: var(--line-2); border: 2px solid var(--bg); }
+
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .kicker {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em; color: var(--dim);
+  }
+  .page-head h1 {
+    margin: 4px 0 0; font-size: 34px; line-height: 1; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .page-head h1 span { color: var(--dim); font-weight: 400; }
+  .metrics { display: flex; border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
+  .metric {
+    padding: 8px 14px; border-right: 1px solid var(--line); min-width: 86px;
+  }
+  .metric:last-child { border-right: 0; }
+  .metric span { display: block; font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em; color: var(--dim); }
+  .metric b { display: block; margin-top: 3px; font-family: var(--mono); font-size: 14px; font-weight: 500; letter-spacing: .04em; }
+
+  /* Toolbar */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; flex-wrap: wrap; }
+  .search {
+    display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 9px;
+    border: 1px solid var(--line); border-radius: 3px; background: var(--panel);
+    font-family: var(--mono); font-size: 10px; color: var(--dim); min-width: 260px; flex: 1; max-width: 360px;
+  }
+  .search:focus-within { border-color: var(--line-2); }
+  .search input { all: unset; flex: 1; color: var(--text); font-family: var(--font); font-size: 12px; }
+  .search input::placeholder { color: var(--dim); }
+  .search kbd { font-family: var(--mono); font-size: 8.5px; border: 1px solid var(--line); padding: 2px 4px; border-radius: 2px; color: var(--dim); }
+  .spacer { flex: 1; }
+  .hbtn {
+    display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 3px; background: var(--panel);
+    color: var(--muted); font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em;
+    cursor: pointer; transition: all .12s;
+  }
+  .hbtn:hover { background: var(--panel-2); color: var(--text); border-color: var(--line-2); }
+  .hbtn.accent { color: #1a1405; background: var(--amber); border-color: var(--amber); font-weight: 600; }
+  .hbtn.accent:hover { background: #ffc95e; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--panel); }
+  .seg button {
+    width: 31px; height: 30px; display: grid; place-items: center; border: 0; border-right: 1px solid var(--line);
+    background: transparent; color: var(--dim); cursor: pointer;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--panel-2); color: var(--text); }
+  .seg button:hover { color: var(--text); }
+
+  /* ---------- Modules ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 10px; }
+  .module {
+    position: relative; border: 1px solid var(--line); border-radius: 3px;
+    background: var(--panel); cursor: pointer; overflow: hidden;
+    transition: border-color .14s, background .14s, transform .14s;
+  }
+  .module:hover { border-color: var(--line-2); background: var(--panel-2); transform: translateY(-2px); }
+  .module:hover .corner { opacity: 1; }
+  .corner { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .14s; }
+  .corner i { position: absolute; width: 7px; height: 7px; border-color: var(--amber); border-style: solid; border-width: 0; }
+  .corner i:nth-child(1) { left: -1px; top: -1px; border-left-width: 1px; border-top-width: 1px; }
+  .corner i:nth-child(2) { right: -1px; top: -1px; border-right-width: 1px; border-top-width: 1px; }
+  .corner i:nth-child(3) { left: -1px; bottom: -1px; border-left-width: 1px; border-bottom-width: 1px; }
+  .corner i:nth-child(4) { right: -1px; bottom: -1px; border-right-width: 1px; border-bottom-width: 1px; }
+
+  .module-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 9px; border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em; color: var(--dim);
+  }
+  .module-top .src { color: var(--muted); }
+  .module-top .src.local { color: var(--amber); }
+  .module-art {
+    position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(120% 100% at 50% 0%, rgba(255,255,255,.05), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 24px);
+  }
+  .module-art svg { width: 34%; height: 34%; opacity: .9; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+  .module-art .slot {
+    position: absolute; left: 8px; bottom: 6px; font-family: var(--mono);
+    font-size: 8px; letter-spacing: .14em; color: var(--dim);
+  }
+  .module-art .led {
+    position: absolute; right: 8px; top: 7px; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--line-2);
+  }
+  .module-art .led.run { background: var(--green); box-shadow: 0 0 8px rgba(142,240,166,.8); }
+  .module-name {
+    padding: 9px 9px 3px; font-size: 12.5px; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .module-meta {
+    display: flex; align-items: center; gap: 8px; padding: 0 9px 9px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--dim);
+  }
+  .module-meta .fav { margin-left: auto; color: var(--dim); cursor: pointer; }
+  .module-meta .fav.on { color: var(--amber); }
+
+  /* ---------- Status bar ---------- */
+  .statusbar {
+    flex: none; display: flex; align-items: center; gap: 14px; height: 38px;
+    padding: 0 14px; border-top: 1px solid var(--line); background: #0c0d10;
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; color: var(--dim);
+  }
+  .statusbar b { color: var(--muted); font-weight: 500; }
+  .statusbar b.ok { color: var(--green); }
+  .statusbar .run { display: flex; align-items: center; gap: 7px; color: var(--text); }
+  .statusbar .run .t { color: var(--muted); }
+  .statusbar .actions { margin-left: auto; display: flex; gap: 6px; }
+  .statusbar .hbtn { height: 24px; font-size: 8.5px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top bar -->
+  <header class="bar">
+    <div class="brand">
+      <img src="../src-tauri/icons/128x128@2x.png" alt="Redline" />
+      REDLINE <em>v0.1.0</em>
+    </div>
+    <div class="bar-mid">
+      <span>MODE <b>LAUNCHER</b></span>
+      <span>PROFILE <b>BOOST</b></span>
+      <span>VIEW <b>LIBRARY</b></span>
+    </div>
+    <div class="winctl">
+      <button aria-label="Minimize"><svg width="9" height="9" viewBox="0 0 10 10"><rect y="4.5" width="10" height="1" fill="currentColor"/></svg></button>
+      <button aria-label="Maximize"><svg width="9" height="9" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="close" aria-label="Close"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor"/></svg></button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Rail -->
+    <aside class="rail">
+      <div class="rail-label">01 / PLAY</div>
+      <a class="nav active" href="#">
+        <span class="idx">L</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx=".8"/><rect x="14" y="3" width="7" height="7" rx=".8"/><rect x="3" y="14" width="7" height="7" rx=".8"/><rect x="14" y="14" width="7" height="7" rx=".8"/></svg>
+        Library <span class="count">12</span>
+      </a>
+      <a class="nav" href="#">
+        <span class="idx">F</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+        Favorites <span class="count">4</span>
+      </a>
+
+      <div class="rail-label">02 / TUNE</div>
+      <a class="nav" href="#">
+        <span class="idx">O</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>
+        Optimizer <span class="led"></span>
+      </a>
+      <a class="nav" href="#">
+        <span class="idx">S</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg>
+        Settings <span class="led"></span>
+      </a>
+
+      <div class="rail-status">
+        <div class="row"><span>BOOST</span><b class="ok"><span class="dot ok"></span>ARMED</b></div>
+        <div class="row"><span>HELPER</span><b class="ok"><span class="dot ok"></span>ONLINE</b></div>
+        <div class="row"><span>CPU</span><b>8P / 8E</b></div>
+        <div class="row"><span>PLAN</span><b class="warn">HIGH PERF</b></div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <div class="kicker">MODULE 01 / COLLECTION</div>
+            <h1>Library <span>/ 12</span></h1>
+          </div>
+          <div class="metrics">
+            <div class="metric"><span>GAMES</span><b>12</b></div>
+            <div class="metric"><span>PLAYTIME</span><b>348:12</b></div>
+            <div class="metric"><span>STORAGE</span><b>1.2 TB</b></div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="search">
+            <span>FIND</span>
+            <input placeholder="game name or appid" />
+            <kbd>CTRL K</kbd>
+          </label>
+          <div class="spacer"></div>
+          <button class="hbtn">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            SORT: NAME
+          </button>
+          <button class="hbtn">RECENT</button>
+          <div class="seg" role="group" aria-label="Layout">
+            <button class="on" aria-label="Grid"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></button>
+            <button aria-label="List"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          </div>
+          <button class="hbtn accent">+ ADD GAME</button>
+        </div>
+
+        <div class="grid">
+          <!-- modules -->
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <div class="run"><span class="dot ok"></span> RUNNING <b>ELDEN RING</b> <span class="t">01:24:36</span></div>
+        <span>PID <b>8482</b></span>
+        <span>GPU <b>RTX 4070</b></span>
+        <span>HAGS <b>ON</b></span>
+        <div class="actions">
+          <button class="hbtn">DETAILS</button>
+          <button class="hbtn" style="border-color:#4a1f22;color:#ff9b9b">STOP</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+  const games = [
+    { id: "G-001", name: "Elden Ring",      src: "STEAM",  time: "126h", size: "56.2 GB", slot: "SLOT 01", run: true,  fav: true,  glyph: "sword" },
+    { id: "G-002", name: "Cyberpunk 2077",   src: "STEAM",  time: "98h",  size: "74.8 GB", slot: "SLOT 02", run: false, fav: false, glyph: "chip" },
+    { id: "G-003", name: "Hades II",         src: "STEAM",  time: "41h",  size: "12.4 GB", slot: "SLOT 03", run: false, fav: false, glyph: "flame" },
+    { id: "G-004", name: "Forza Horizon 5",  src: "STEAM",  time: "63h",  size: "110 GB",  slot: "SLOT 04", run: false, fav: true,  glyph: "wheel" },
+    { id: "G-005", name: "Baldur's Gate 3",  src: "STEAM",  time: "152h", size: "122 GB",  slot: "SLOT 05", run: false, fav: false, glyph: "dice" },
+    { id: "G-006", name: "Risk of Rain 2",   src: "LOCAL",  time: "20h",  size: "6.1 GB",  slot: "SLOT 06", run: false, fav: false, glyph: "orbit" },
+  ];
+  const glyphs = {
+    sword: '<path d="M14 3l7 7-9 9-3-3 9-9z" fill="currentColor"/><path d="M6 12l6 6M3 21l4-4" stroke="currentColor" stroke-width="2" fill="none"/>',
+    chip:  '<rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="currentColor" stroke-width="1.6"/>',
+    flame: '<path d="M12 2c4 5 7 8 7 12a7 7 0 01-14 0c0-2 1-4 3-6 0 2 1 3 2 3 1-3 1-6 2-9z" fill="currentColor"/>',
+    wheel: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5" stroke="currentColor" stroke-width="1.6"/>',
+    dice:  '<path d="M12 2l9 6v8l-9 6-9-6V8z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v20M3 8l18 8M21 8L3 16" stroke="currentColor" stroke-width="1"/>',
+    orbit: '<circle cx="12" cy="12" r="3.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="10" ry="4.4" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-28 12 12)"/>',
+  };
+  document.querySelector(".grid").innerHTML = games.map((g) => `
+    <article class="module">
+      <div class="corner"><i></i><i></i><i></i><i></i></div>
+      <div class="module-top"><span>${g.id}</span><span class="src ${g.src === "LOCAL" ? "local" : ""}">${g.src}</span></div>
+      <div class="module-art">
+        <svg viewBox="0 0 24 24" style="color:${g.run ? "var(--green)" : "var(--text)"}">${glyphs[g.glyph]}</svg>
+        <span class="slot">${g.slot}</span>
+        <span class="led ${g.run ? "run" : ""}"></span>
+      </div>
+      <div class="module-name">${g.name}</div>
+      <div class="module-meta">
+        <span>${g.time}</span><span>${g.size}</span>
+        <span class="fav ${g.fav ? "on" : ""}">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="${g.fav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+        </span>
+      </div>
+    </article>`).join("");
+</script>
+</body>
+</html>

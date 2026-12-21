@@ -1,11 +1,47 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("./assets/fonts/ChakraPetch-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("./assets/fonts/ChakraPetch-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("./assets/fonts/ChakraPetch-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("./assets/fonts/ChakraPetch-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/JetBrainsMono.ttf") format("truetype");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --accent-violet: #7c5cff;
-  --accent-cyan: #22d3ee;
-  --canvas: #08090c;
+  --amber: #f2b544;
+  --signal: #8ef0a6;
+  --canvas: #0a0b0d;
   color-scheme: dark;
 }
 
@@ -16,23 +52,24 @@ body,
 }
 
 body {
-  @apply bg-canvas font-sans text-white antialiased;
+  @apply bg-canvas font-sans text-ink antialiased;
   margin: 0;
   overflow: hidden;
   background-image:
-    radial-gradient(900px 600px at -10% -10%, rgba(124, 92, 255, 0.16), transparent 60%),
-    radial-gradient(900px 700px at 110% 110%, rgba(34, 211, 238, 0.1), transparent 60%);
+    linear-gradient(rgba(255, 255, 255, 0.014) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
+  background-size: 32px 32px;
   background-attachment: fixed;
-  background-repeat: no-repeat;
 }
 
 @layer components {
+  /* Flat hardware panel */
   .glass {
-    @apply rounded-2xl border border-white/[0.08] bg-white/[0.04] backdrop-blur-xl;
+    @apply rounded-[3px] border border-line bg-panel;
   }
 
   .glass-hover {
-    @apply transition-colors duration-200 hover:border-white/[0.14] hover:bg-white/[0.06];
+    @apply transition-colors duration-150 hover:border-line-2 hover:bg-panel-2;
   }
 
   .numeric {
@@ -40,44 +77,48 @@ body {
     font-variant-numeric: tabular-nums;
   }
 
+  .label {
+    @apply font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-dim;
+  }
+
   .gradient-text {
-    @apply bg-gradient-to-r from-[#7c5cff] to-[#22d3ee] bg-clip-text text-transparent;
+    @apply text-amber;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#7c5cff] to-[#22d3ee] px-4 py-2 text-sm font-semibold text-white shadow-[0_8px_30px_-8px_rgba(124,92,255,0.7)] transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100;
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-amber bg-amber px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1a1405] transition hover:bg-[#ffc95e] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-amber;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-white/90 transition hover:border-white/20 hover:bg-white/[0.09] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-line bg-panel px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-muted transition hover:border-line-2 hover:bg-panel-2 hover:text-ink active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm text-white/70 transition hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-3 py-1.5 text-sm text-muted transition hover:bg-white/[0.05] hover:text-ink disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-500/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border border-[#4a1f22] bg-[#2a1113] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[#ff9b9b] transition hover:border-[#6b2b30] hover:bg-[#351518] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .field {
-    @apply w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder-white/30 outline-none transition focus:border-[#7c5cff]/60 focus:ring-2 focus:ring-[#7c5cff]/20;
+    @apply w-full rounded-[3px] border border-line bg-black/30 px-3 py-2 text-sm text-ink placeholder-dim outline-none transition focus:border-line-2;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-white/70;
+    @apply inline-flex items-center gap-1 rounded-[2px] border border-line bg-white/[0.03] px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-muted;
   }
 }
 
 /* Thin custom scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: #31343c transparent;
 }
 
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 
 *::-webkit-scrollbar-track {
@@ -85,12 +126,13 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 9999px;
+  background: #31343c;
+  border: 2px solid #0a0b0d;
+  border-radius: 0;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: #3f434d;
 }
 
 @media (prefers-reduced-motion: reduce) {

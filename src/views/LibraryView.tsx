@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+﻿import { AnimatePresence, motion } from "framer-motion";
 import {
   Gamepad2,
   LayoutGrid,
@@ -105,99 +105,98 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
 
   return (
     <div className="flex h-full flex-col">
-      <header className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h1 className="text-2xl font-semibold tracking-tight text-white">
-            {title}
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="label">
+            Module 01 / {favoritesOnly ? "Favorites" : "Collection"}
+          </div>
+          <h1 className="mt-1 text-[30px] font-bold uppercase leading-none tracking-[0.06em] text-ink">
+            {title} <span className="font-normal text-dim">/ {games.length}</span>
           </h1>
-          <p className="mt-0.5 text-xs text-white/40">
-            {games.length} {games.length === 1 ? "game" : "games"} in your library
-          </p>
         </div>
 
-        <div className="relative">
-          <Search
-            size={15}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search games..."
-            aria-label="Search games"
-            className="field w-56 pl-9"
-          />
-        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex h-8 items-center gap-2 rounded-[3px] border border-line bg-panel px-2.5 text-dim focus-within:border-line-2">
+            <Search size={12} className="shrink-0" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Find game"
+              aria-label="Search games"
+              className="w-36 bg-transparent text-[12px] text-ink outline-none placeholder:text-dim"
+            />
+          </label>
 
-        <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value as SortKey)}
-          aria-label="Sort games"
-          className="field w-40 cursor-pointer appearance-none pr-8"
-        >
-          {SORT_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value} className="bg-[#0d0f15]">
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            aria-label="Sort games"
+            className="h-8 cursor-pointer appearance-none rounded-[3px] border border-line bg-panel px-2 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted outline-none transition hover:border-line-2 hover:text-ink"
+          >
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value} className="bg-panel">
+                {opt.label}
+              </option>
+            ))}
+          </select>
 
-        <div className="flex items-center rounded-xl border border-white/10 bg-white/[0.03] p-1">
+          <div className="flex overflow-hidden rounded-[3px] border border-line bg-panel">
+            <button
+              type="button"
+              aria-label="Grid view"
+              aria-pressed={layout === "grid"}
+              onClick={() => setLayout("grid")}
+              className={`flex h-8 w-8 items-center justify-center border-r border-line transition ${
+                layout === "grid"
+                  ? "bg-panel-2 text-ink"
+                  : "text-dim hover:text-ink"
+              }`}
+            >
+              <LayoutGrid size={13} />
+            </button>
+            <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={layout === "list"}
+              onClick={() => setLayout("list")}
+              className={`flex h-8 w-8 items-center justify-center transition ${
+                layout === "list"
+                  ? "bg-panel-2 text-ink"
+                  : "text-dim hover:text-ink"
+              }`}
+            >
+              <List size={13} />
+            </button>
+          </div>
+
           <button
             type="button"
-            aria-label="Grid view"
-            aria-pressed={layout === "grid"}
-            onClick={() => setLayout("grid")}
-            className={`rounded-lg p-1.5 transition ${
-              layout === "grid"
-                ? "bg-white/10 text-white"
-                : "text-white/45 hover:text-white"
-            }`}
+            className="btn-secondary h-8 py-0"
+            onClick={() => void handleScanSteam()}
+            disabled={scanning}
           >
-            <LayoutGrid size={16} />
+            {scanning ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <RefreshCw size={13} />
+            )}
+            Scan Steam
           </button>
           <button
             type="button"
-            aria-label="List view"
-            aria-pressed={layout === "list"}
-            onClick={() => setLayout("list")}
-            className={`rounded-lg p-1.5 transition ${
-              layout === "list"
-                ? "bg-white/10 text-white"
-                : "text-white/45 hover:text-white"
-            }`}
+            className="btn-primary h-8 py-0"
+            onClick={() => void handleAdd()}
+            disabled={adding}
           >
-            <List size={16} />
+            {adding ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Plus size={14} />
+            )}
+            Add game
           </button>
         </div>
-
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => void handleScanSteam()}
-          disabled={scanning}
-        >
-          {scanning ? (
-            <Loader2 size={15} className="animate-spin" />
-          ) : (
-            <RefreshCw size={15} />
-          )}
-          Scan Steam
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => void handleAdd()}
-          disabled={adding}
-        >
-          {adding ? (
-            <Loader2 size={15} className="animate-spin" />
-          ) : (
-            <Plus size={16} />
-          )}
-          Add game
-        </button>
       </header>
 
       <div className="min-h-0 flex-1">
@@ -253,7 +252,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
         ) : layout === "grid" ? (
           <motion.div
             layout
-            className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 pb-4"
+            className="grid grid-cols-[repeat(auto-fill,minmax(214px,1fr))] gap-2.5 pb-4"
           >
             <AnimatePresence mode="popLayout">
               {result.map((game) => (
@@ -268,7 +267,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
             </AnimatePresence>
           </motion.div>
         ) : (
-          <div className="glass overflow-hidden p-1.5">
+          <div className="glass overflow-hidden p-0">
             <AnimatePresence initial={false}>
               {result.map((game) => (
                 <GameRow

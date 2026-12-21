@@ -1,4 +1,4 @@
-import { Info, Plus, X } from "lucide-react";
+﻿import { Info, Plus, X } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useStore } from "../../lib/store";
@@ -29,9 +29,9 @@ function Row({
     <div className="glass px-4 py-3.5">
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium text-white">{title}</div>
+          <div className="text-sm font-medium text-ink">{title}</div>
           {description && (
-            <p className="mt-0.5 text-xs leading-relaxed text-white/45">
+            <p className="mt-0.5 text-xs leading-relaxed text-dim">
               {description}
             </p>
           )}
@@ -63,7 +63,7 @@ function SubToggle({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5">
-      <span className="text-xs text-white/65">{label}</span>
+      <span className="text-xs text-ink/65">{label}</span>
       <Toggle checked={checked} onChange={onChange} disabled={disabled} label={label} />
     </div>
   );
@@ -106,10 +106,10 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
   return (
     <section aria-label="Boost steps">
       <div className="mb-3">
-        <h2 className="text-lg font-semibold tracking-tight text-white">
+        <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
           Boost steps
         </h2>
-        <p className="mt-0.5 text-xs text-white/45">
+        <p className="mt-0.5 text-xs text-dim">
           Choose what Boost &amp; Launch applies. Changes save automatically.
         </p>
       </div>
@@ -123,7 +123,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
           onChange={(v) => setBoost("power_plan", v)}
         >
           <div
-            className={`mt-3 inline-flex flex-wrap rounded-xl border border-white/10 bg-black/30 p-1 transition-opacity ${
+            className={`mt-3 inline-flex flex-wrap rounded-[3px] border border-line bg-black/30 p-1 transition-opacity ${
               boost.power_plan ? "" : "pointer-events-none opacity-40"
             }`}
             role="group"
@@ -138,10 +138,10 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
                   aria-pressed={active}
                   disabled={!boost.power_plan}
                   onClick={() => setBoost("power_target", target.value)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-[3px] px-3 py-1 text-xs font-medium transition ${
                     active
-                      ? "bg-gradient-to-r from-[#7c5cff] to-[#22d3ee] text-white shadow"
-                      : "text-white/55 hover:text-white"
+                      ? "bg-gradient-to-r from-[#f2b544] to-[#8ef0a6] text-ink shadow"
+                      : "text-muted hover:text-ink"
                   }`}
                 >
                   {target.label}
@@ -175,7 +175,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
           onChange={(v) => setBoost("background_throttle", v)}
         >
           <div
-            className={`mt-3 space-y-0.5 border-l-2 border-white/[0.07] pl-3.5 ${
+            className={`mt-3 space-y-0.5 border-l-2 border-line pl-3.5 ${
               boost.background_throttle ? "" : "opacity-40"
             }`}
           >
@@ -211,7 +211,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
             />
 
             <div className="pt-2">
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-dim">
                 Extra processes
               </div>
               {boost.throttle_extra.length > 0 && (
@@ -219,7 +219,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
                   {boost.throttle_extra.map((proc) => (
                     <span
                       key={proc}
-                      className="numeric inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[11px] text-white/75"
+                      className="numeric inline-flex items-center gap-1 rounded-full border border-line bg-panel-2 px-2 py-0.5 text-[11px] text-muted"
                     >
                       {proc}
                       <button
@@ -227,7 +227,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
                         aria-label={`Remove ${proc}`}
                         disabled={!boost.background_throttle}
                         onClick={() => removeExtraProcess(proc)}
-                        className="rounded-full p-0.5 text-white/45 transition hover:bg-white/10 hover:text-red-300"
+                        className="rounded-full p-0.5 text-dim transition hover:bg-panel-2 hover:text-red-300"
                       >
                         <X size={11} />
                       </button>
@@ -249,7 +249,7 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
                   placeholder="obs64.exe"
                   aria-label="Add extra process to throttle"
                   spellCheck={false}
-                  className="field numeric min-w-0 flex-1 py-1.5 text-xs placeholder-white/25"
+                  className="field numeric min-w-0 flex-1 py-1.5 text-xs placeholder-dim"
                 />
                 <button
                   type="button"
@@ -285,14 +285,14 @@ export default function BoostToggles({ settings, onSave }: BoostTogglesProps) {
         <div className="glass px-4 py-3.5">
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-white">
+              <div className="text-sm font-medium text-ink">
                 Hardware-Accelerated GPU Scheduling (HAGS)
               </div>
-              <p className="mt-0.5 text-xs leading-relaxed text-white/45">
+              <p className="mt-0.5 text-xs leading-relaxed text-dim">
                 Checked before launch, never changed.
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-white/55">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-panel-2 px-2.5 py-1 text-[11px] font-medium text-muted">
               <Info size={12} />
               Check only
             </span>

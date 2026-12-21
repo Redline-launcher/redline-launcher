@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+﻿import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
   Clock,
@@ -49,7 +49,7 @@ export default function GameDetail() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           onClick={() => selectGame(null)}
-          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
+          className="fixed inset-0 z-40 bg-black/55 -[2px]"
           aria-hidden="true"
         />,
         <DetailPanel
@@ -223,20 +223,24 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
       transition={{ type: "spring", stiffness: 320, damping: 34 }}
-      className="fixed inset-y-0 right-0 z-50 flex w-[460px] max-w-full flex-col border-l border-white/10 bg-[#0b0d13]/95 shadow-2xl shadow-black/70 backdrop-blur-2xl"
+      className="fixed inset-y-0 right-0 z-50 flex w-[460px] max-w-full flex-col border-l border-line-2 bg-panel shadow-2xl shadow-black/70"
       aria-label={`${game.name} details`}
     >
       {/* Cover banner */}
-      <div className="relative h-44 shrink-0 overflow-hidden">
+      <div className="relative h-44 shrink-0 overflow-hidden border-b border-line">
         <CoverArt game={game} />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b0d13] via-[#0b0d13]/30 to-black/40" />
+        <div className="absolute left-3 top-3">
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-dim">
+            G-{String(game.id).padStart(3, "0")} / DETAIL
+          </span>
+        </div>
         <button
           type="button"
           aria-label="Close details"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded-full border border-white/10 bg-black/50 p-1.5 text-white/75 backdrop-blur transition hover:bg-black/80 hover:text-white"
+          className="absolute right-3 top-3 rounded-[2px] border border-line bg-[#0c0d10] p-1.5 text-muted transition hover:border-line-2 hover:text-ink"
         >
-          <X size={16} />
+          <X size={14} />
         </button>
       </div>
 
@@ -259,7 +263,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
                 e.currentTarget.blur();
               }
             }}
-            className="-mx-1.5 w-[calc(100%+0.75rem)] rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-xl font-semibold text-white outline-none transition hover:border-white/10 focus:border-[#7c5cff]/60 focus:bg-white/[0.04]"
+            className="-mx-1.5 w-[calc(100%+0.75rem)] rounded-[3px] border border-transparent bg-transparent px-1.5 py-0.5 text-xl font-semibold text-ink outline-none transition hover:border-line focus:border-[#f2b544]/60 focus:bg-panel-2"
           />
         </div>
 
@@ -267,14 +271,14 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
           <span
             className={`chip shrink-0 ${
               game.source === "steam"
-                ? "border-[#22d3ee]/30 bg-[#22d3ee]/10 text-[#67e8f9]"
+                ? "border-[#8ef0a6]/30 bg-[#8ef0a6]/10 text-[#8ef0a6]"
                 : ""
             }`}
           >
             {game.source === "steam" ? "Steam" : "Manual"}
           </span>
           <span
-            className="numeric min-w-0 flex-1 truncate text-xs text-white/45"
+            className="numeric min-w-0 flex-1 truncate text-xs text-dim"
             title={installDir}
           >
             {installDir}
@@ -284,7 +288,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             aria-label="Copy install path"
             title="Copy install path"
             onClick={() => void copyInstallDir()}
-            className="shrink-0 rounded-lg p-1.5 text-white/45 transition hover:bg-white/10 hover:text-white"
+            className="shrink-0 rounded-[3px] p-1.5 text-dim transition hover:bg-panel-2 hover:text-ink"
           >
             <Copy size={14} />
           </button>
@@ -321,7 +325,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
         <div>
           <label
             htmlFor="detail-args"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-white/45"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-dim"
           >
             Launch arguments
           </label>
@@ -335,17 +339,17 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             }}
             placeholder="-dx12 -high"
             spellCheck={false}
-            className="field numeric placeholder-white/25"
+            className="field numeric placeholder-dim"
           />
         </div>
 
         <div>
-          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-white/45">
+          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-dim">
             Temp folders to clean
           </div>
           <div className="space-y-1.5">
             {game.temp_dirs.length === 0 && (
-              <p className="text-xs text-white/35">
+              <p className="text-xs text-dim">
                 No extra temp folders. Add a game-specific cache folder to offer
                 it to the cleaner.
               </p>
@@ -353,11 +357,11 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             {game.temp_dirs.map((dir) => (
               <div
                 key={dir}
-                className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5"
+                className="flex items-center gap-2 rounded-[3px] border border-line bg-[#0c0d10] px-2.5 py-1.5"
               >
-                <FolderOpen size={13} className="shrink-0 text-[#67e8f9]" />
+                <FolderOpen size={13} className="shrink-0 text-[#8ef0a6]" />
                 <span
-                  className="numeric min-w-0 flex-1 truncate text-xs text-white/75"
+                  className="numeric min-w-0 flex-1 truncate text-xs text-muted"
                   title={dir}
                 >
                   {dir}
@@ -366,7 +370,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
                   type="button"
                   aria-label={`Remove temp folder ${dir}`}
                   onClick={() => removeTempDir(dir)}
-                  className="shrink-0 rounded p-0.5 text-white/40 transition hover:bg-white/10 hover:text-red-300"
+                  className="shrink-0 rounded p-0.5 text-dim transition hover:bg-panel-2 hover:text-red-300"
                 >
                   <X size={13} />
                 </button>
@@ -386,7 +390,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
               placeholder="Add folder, e.g. %LOCALAPPDATA%\MyGame\Cache"
               aria-label="Add temp folder"
               spellCheck={false}
-              className="field numeric min-w-0 flex-1 py-1.5 text-xs placeholder-white/25"
+              className="field numeric min-w-0 flex-1 py-1.5 text-xs placeholder-dim"
             />
             <button
               type="button"
@@ -402,23 +406,23 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
       </div>
 
       {/* Footer actions */}
-      <div className="shrink-0 space-y-2.5 border-t border-white/[0.07] bg-black/20 p-5">
+      <div className="shrink-0 space-y-2.5 border-t border-line bg-black/20 p-5">
         {isRunning && running && (
-          <div className="flex items-center gap-3 rounded-xl border border-[#22d3ee]/25 bg-[#22d3ee]/[0.07] px-3.5 py-2.5">
+          <div className="flex items-center gap-3 rounded-[3px] border border-[#8ef0a6]/25 bg-[#8ef0a6]/[0.07] px-3.5 py-2.5">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22d3ee] opacity-70" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#22d3ee]" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8ef0a6] opacity-70" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#8ef0a6]" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-white">
+              <div className="text-xs font-semibold text-ink">
                 Running
                 {running.boosted && (
-                  <span className="ml-2 rounded-full bg-[#7c5cff]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#c4b5fd]">
+                  <span className="ml-2 rounded-full bg-[#f2b544]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f2b544]">
                     Boosted
                   </span>
                 )}
               </div>
-              <div className="numeric text-[11px] text-white/50">
+              <div className="numeric text-[11px] text-muted">
                 {formatDuration(running.seconds)} · PID {running.pid}
               </div>
             </div>
@@ -466,7 +470,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             Remove
           </button>
         </div>
-        <p className="text-center text-[11px] text-white/35">
+        <p className="text-center text-[11px] text-dim">
           Boost applies your enabled profile steps, launches the game, then
           stays active until the game exits.
         </p>
@@ -480,17 +484,17 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             title={`Remove ${game.name}?`}
           >
             <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-white/65">
+              <p className="text-sm leading-relaxed text-ink/65">
                 This removes the game from your Redline library. The game files
                 on disk are not touched.
               </p>
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-white/80">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink/80">
                 <input
                   type="checkbox"
                   checked={deleteCover}
                   onChange={(e) => setDeleteCover(e.target.checked)}
                   disabled={!game.cover_path}
-                  className="h-4 w-4 accent-[#7c5cff]"
+                  className="h-4 w-4 accent-[#f2b544]"
                 />
                 Also delete Redline's cover copy
               </label>

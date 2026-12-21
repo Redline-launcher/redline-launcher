@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+﻿import { useEffect } from "react";
 import BoostToggles from "../components/optimizer/BoostToggles";
 import CacheCleaner from "../components/optimizer/CacheCleaner";
 import SystemReportStrip from "../components/optimizer/SystemReportStrip";
@@ -21,23 +21,24 @@ export default function OptimizerView() {
   return (
     <div className="flex flex-col gap-6 pb-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
+        <div className="label">Module 02 / Tuning</div>
+        <h1 className="mt-1 text-[30px] font-bold uppercase leading-none tracking-[0.06em] text-ink">
           Optimizer
         </h1>
-        <p className="mt-1 text-sm text-white/45">
-          Boost profile — pick the steps Boost &amp; Launch applies, and clean
-          caches on your terms.
+        <p className="mt-2 text-[12.5px] text-muted">
+          Pick the steps Boost &amp; Launch applies, and clean caches on your
+          terms.
         </p>
       </header>
 
       <SystemReportStrip report={report} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="min-w-0">
           {settings ? (
             <BoostToggles settings={settings} onSave={(next) => void saveSettings(next)} />
           ) : (
-            <div className="glass p-6 text-sm text-white/40">
+            <div className="glass p-6 text-sm text-dim">
               Loading boost settings...
             </div>
           )}

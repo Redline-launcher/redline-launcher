@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+﻿import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import { formatBytes, formatDuration } from "../lib/format";
 import type { Game } from "../lib/types";
@@ -17,21 +17,48 @@ export default function GameCard({
   onOpen,
   onToggleFavorite,
 }: GameCardProps) {
+  const code = `G-${String(game.id).padStart(3, "0")}`;
   return (
     <motion.div
       layout
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.94 }}
-      whileHover={{ y: -4 }}
-      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+      transition={{ duration: 0.16 }}
       onClick={() => onOpen(game.id)}
-      className={`glass glass-hover group relative cursor-pointer overflow-hidden hover:ring-1 hover:ring-[#7c5cff]/50 hover:shadow-[0_18px_44px_-20px_rgba(124,92,255,0.75)] ${
-        running ? "ring-1 ring-[#22d3ee]/60" : ""
+      className={`group relative cursor-pointer overflow-hidden rounded-[3px] border bg-panel transition hover:-translate-y-0.5 hover:bg-panel-2 ${
+        running
+          ? "border-signal/40 hover:border-signal/60"
+          : "border-line hover:border-line-2"
       }`}
     >
-      <div className="relative aspect-[16/10] overflow-hidden bg-black/40">
+      <div className="flex items-center justify-between border-b border-line px-2.5 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-dim">
+        <span>{code}</span>
+        <span className={game.source === "steam" ? "" : "text-amber"}>
+          {game.source === "steam" ? "STEAM" : "LOCAL"}
+        </span>
+      </div>
+
+      <div className="relative aspect-[16/9] overflow-hidden border-b border-line">
         <CoverArt game={game} />
+        <span
+          className={`absolute right-2 top-2 h-1.5 w-1.5 rounded-full ${
+            running
+              ? "bg-signal shadow-[0_0_8px_rgba(142,240,166,0.8)]"
+              : "bg-line-2"
+          }`}
+        />
+        <span className="absolute bottom-1.5 left-2 font-mono text-[8px] uppercase tracking-[0.14em] text-dim">
+          SLOT {String(game.id).padStart(2, "0")}
+        </span>
+      </div>
+
+      <div className="truncate px-2.5 pt-2 text-[12.5px] font-semibold uppercase tracking-[0.04em] text-ink">
+        {game.name}
+      </div>
+      <div className="flex items-center gap-2 px-2.5 pb-2.5 pt-1 font-mono text-[9px] tracking-[0.06em] text-dim">
+        <span>{formatDuration(game.playtime_seconds)}</span>
+        <span>{formatBytes(game.install_size)}</span>
         <button
           type="button"
           aria-label={
@@ -44,41 +71,12 @@ export default function GameCard({
             e.stopPropagation();
             onToggleFavorite(game);
           }}
-          className="absolute right-2 top-2 rounded-full border border-white/10 bg-black/45 p-1.5 backdrop-blur transition hover:scale-110 hover:bg-black/70"
+          className={`ml-auto rounded-[2px] p-0.5 transition hover:bg-panel-2 ${
+            game.favorite ? "text-amber" : "text-dim hover:text-ink"
+          }`}
         >
-          <Star
-            size={15}
-            className={
-              game.favorite
-                ? "fill-amber-400 text-amber-400"
-                : "text-white/70"
-            }
-          />
+          <Star size={11} className={game.favorite ? "fill-current" : ""} />
         </button>
-        {running && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#67e8f9] backdrop-blur">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22d3ee] opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#22d3ee]" />
-            </span>
-            Running
-          </span>
-        )}
-      </div>
-      <div className="p-3">
-        <div className="flex items-center gap-2">
-          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-white">
-            {game.name}
-          </h3>
-          {game.source === "steam" && (
-            <span className="shrink-0 rounded-full border border-[#22d3ee]/30 bg-[#22d3ee]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#67e8f9]">
-              Steam
-            </span>
-          )}
-        </div>
-        <p className="numeric mt-1 truncate text-[11px] text-white/45">
-          {formatBytes(game.install_size)} · {formatDuration(game.playtime_seconds)}
-        </p>
       </div>
     </motion.div>
   );

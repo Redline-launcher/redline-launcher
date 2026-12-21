@@ -57,13 +57,13 @@ export default function CoverArt({ game, className = "" }: CoverArtProps) {
 
   return (
     <div
-      className={`flex h-full w-full items-center justify-center overflow-hidden bg-[#08090c] ${className}`}
+      className={`flex h-full w-full items-center justify-center overflow-hidden bg-[#0c0d10] [background-image:radial-gradient(120%_100%_at_50%_0%,rgba(255,255,255,0.05),transparent_60%),repeating-linear-gradient(90deg,rgba(255,255,255,0.02)_0_1px,transparent_1px_24px)] ${className}`}
     >
       <img
         src={icon ?? redlineIcon}
         alt={`${game.name} icon`}
         draggable={false}
-        className="h-full w-full object-contain"
+        className="h-[58%] w-[58%] object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.6)]"
       />
     </div>
   );

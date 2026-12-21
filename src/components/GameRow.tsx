@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+﻿import { motion } from "framer-motion";
 import { Star } from "lucide-react";
 import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import type { Game } from "../lib/types";
@@ -25,31 +25,32 @@ export default function GameRow({
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.16 }}
       onClick={() => onOpen(game.id)}
-      className="flex h-16 cursor-pointer items-center gap-4 rounded-xl px-3 transition-colors hover:bg-white/[0.06]"
+      className="flex h-14 cursor-pointer items-center gap-3 border-b border-line px-3 transition-colors last:border-b-0 hover:bg-panel-2"
     >
-      <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-black/40">
+      <span className="numeric w-10 shrink-0 font-mono text-[9px] text-dim">
+        G-{String(game.id).padStart(3, "0")}
+      </span>
+      <div className="relative h-9 w-16 shrink-0 overflow-hidden rounded-[2px] border border-line bg-[#0c0d10]">
         <CoverArt game={game} />
         {running && (
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 animate-pulse rounded-full bg-[#22d3ee] shadow-[0_0_8px_#22d3ee]" />
+          <span className="absolute right-1 top-1 h-1 w-1 animate-pulse rounded-full bg-signal shadow-[0_0_6px_#8ef0a6]" />
         )}
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="truncate text-sm font-semibold text-white">
+        <span className="truncate text-[12.5px] font-semibold uppercase tracking-[0.04em] text-ink">
           {game.name}
         </span>
-        {game.source === "steam" && (
-          <span className="shrink-0 rounded-full border border-[#22d3ee]/30 bg-[#22d3ee]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#67e8f9]">
-            Steam
-          </span>
-        )}
+        <span className="chip shrink-0">
+          {game.source === "steam" ? "Steam" : "Local"}
+        </span>
       </div>
-      <div className="numeric hidden w-24 shrink-0 text-right text-xs text-white/55 sm:block">
+      <div className="numeric hidden w-20 shrink-0 text-right font-mono text-[9px] text-dim sm:block">
         {formatBytes(game.install_size)}
       </div>
-      <div className="numeric hidden w-24 shrink-0 text-right text-xs text-white/55 md:block">
+      <div className="numeric hidden w-20 shrink-0 text-right font-mono text-[9px] text-dim md:block">
         {formatDuration(game.playtime_seconds)}
       </div>
-      <div className="hidden w-28 shrink-0 text-right text-xs text-white/45 lg:block">
+      <div className="hidden w-24 shrink-0 text-right font-mono text-[9px] text-dim lg:block">
         {formatRelative(game.last_played)}
       </div>
       <button
@@ -64,14 +65,11 @@ export default function GameRow({
           e.stopPropagation();
           onToggleFavorite(game);
         }}
-        className="shrink-0 rounded-full p-1.5 transition hover:bg-white/10"
+        className={`shrink-0 rounded-[2px] p-1 transition hover:bg-panel-2 ${
+          game.favorite ? "text-amber" : "text-dim"
+        }`}
       >
-        <Star
-          size={15}
-          className={
-            game.favorite ? "fill-amber-400 text-amber-400" : "text-white/45"
-          }
-        />
+        <Star size={13} className={game.favorite ? "fill-current" : ""} />
       </button>
     </motion.div>
   );

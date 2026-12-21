@@ -1,4 +1,4 @@
-import { Info, Loader2 } from "lucide-react";
+﻿import { Info, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api } from "../../lib/ipc";
 import { formatBytes } from "../../lib/format";
@@ -107,25 +107,25 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
           {cacheProgress ? (
             <>
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-white">
+                <span className="font-medium text-ink">
                   {CATEGORY_LABELS[cacheProgress.category]}
                 </span>
-                <span className="numeric text-xs text-white/50">
+                <span className="numeric text-xs text-muted">
                   {cacheProgress.files_done}/{cacheProgress.files_total}
                 </span>
               </div>
               <ProgressBar value={progressRatio} />
-              <div className="numeric text-xs text-white/55">
+              <div className="numeric text-xs text-muted">
                 {formatBytes(cacheProgress.bytes_done)} moved to the Recycle Bin
               </div>
             </>
           ) : (
-            <div className="flex items-center gap-3 text-sm text-white/70">
-              <Loader2 size={16} className="animate-spin text-[#a996ff]" />
+            <div className="flex items-center gap-3 text-sm text-muted">
+              <Loader2 size={16} className="animate-spin text-[#f2b544]" />
               Moving files to the Recycle Bin...
             </div>
           )}
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-dim">
             Cleaning in progress. Locked or in-use files are skipped safely.
           </p>
         </div>
@@ -133,10 +133,10 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
         <div className="space-y-4">
           {/* Summary */}
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="numeric text-2xl font-semibold text-white">
+            <span className="numeric text-2xl font-semibold text-ink">
               {formatBytes(plan.total_bytes)}
             </span>
-            <span className="text-sm text-white/50">
+            <span className="text-sm text-muted">
               across {plan.entries.length}{" "}
               {plan.entries.length === 1 ? "file" : "files"} found
               {selectedGameId !== null ? " (scoped to the selected game)" : ""}
@@ -156,7 +156,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
               return (
                 <div
                   key={cat}
-                  className={`rounded-xl border border-white/[0.07] bg-white/[0.025] ${
+                  className={`rounded-[3px] border border-line bg-[#0c0d10] ${
                     disabled ? "opacity-50" : ""
                   }`}
                 >
@@ -171,35 +171,35 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
                           [cat]: e.target.checked,
                         }))
                       }
-                      className="h-4 w-4 accent-[#7c5cff]"
+                      className="h-4 w-4 accent-[#f2b544]"
                     />
-                    <span className="flex-1 text-sm font-medium text-white">
+                    <span className="flex-1 text-sm font-medium text-ink">
                       {CATEGORY_LABELS[cat]}
                     </span>
-                    <span className="numeric text-xs text-white/50">
+                    <span className="numeric text-xs text-muted">
                       {count} {count === 1 ? "file" : "files"} · {formatBytes(bytes)}
                     </span>
                   </label>
                   {count > 0 && (
-                    <div className="max-h-40 space-y-0.5 overflow-y-auto border-t border-white/[0.05] px-3.5 py-2">
+                    <div className="max-h-40 space-y-0.5 overflow-y-auto border-t border-line px-3.5 py-2">
                       {shown.map((entry) => (
                         <div
                           key={entry.path}
                           className="flex items-center gap-3"
                         >
                           <span
-                            className="numeric min-w-0 flex-1 truncate text-[11px] text-white/55"
+                            className="numeric min-w-0 flex-1 truncate text-[11px] text-muted"
                             title={entry.path}
                           >
                             {entry.path}
                           </span>
-                          <span className="numeric shrink-0 text-[11px] text-white/40">
+                          <span className="numeric shrink-0 text-[11px] text-dim">
                             {formatBytes(entry.size)}
                           </span>
                         </div>
                       ))}
                       {remaining > 0 && (
-                        <div className="numeric pt-1 text-[11px] text-white/35">
+                        <div className="numeric pt-1 text-[11px] text-dim">
                           … and {remaining} more
                         </div>
                       )}
@@ -211,7 +211,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
           </div>
 
           {plan.skipped.length > 0 && (
-            <p className="text-xs text-white/45">
+            <p className="text-xs text-dim">
               {plan.skipped.length}{" "}
               {plan.skipped.length === 1 ? "item was" : "items were"} skipped
               during the scan (locked, in use, or protected).
@@ -219,7 +219,7 @@ export default function CachePlanModal({ plan, open, onClose }: CachePlanModalPr
           )}
 
           {/* Footer warning */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+          <div className="flex items-start gap-2.5 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
             <Info size={14} className="mt-0.5 shrink-0 text-amber-300" />
             <span>
               Files are moved to the Recycle Bin. Locked or in-use files are

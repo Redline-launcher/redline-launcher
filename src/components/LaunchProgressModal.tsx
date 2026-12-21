@@ -1,4 +1,4 @@
-import Modal from "./Modal";
+﻿import Modal from "./Modal";
 import ProgressBar from "./ProgressBar";
 import { api } from "../lib/ipc";
 import { useStore } from "../lib/store";
@@ -51,18 +51,18 @@ export default function LaunchProgressModal({ open }: LaunchProgressModalProps) 
         {progress ? (
           <>
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-white">
+              <span className="font-medium text-ink">
                 {CATEGORY_LABELS[progress.category]}
               </span>
-              <span className="numeric text-xs text-white/50">
+              <span className="numeric text-xs text-muted">
                 {progress.files_done}/{progress.files_total} files
               </span>
             </div>
             <ProgressBar value={ratio} />
-            <div className="numeric text-xs text-white/55">
+            <div className="numeric text-xs text-muted">
               {formatBytes(progress.bytes_done)}
               {plan && (
-                <span className="text-white/35">
+                <span className="text-dim">
                   {" "}
                   of {formatBytes(plan.total_bytes)}
                 </span>
@@ -70,13 +70,13 @@ export default function LaunchProgressModal({ open }: LaunchProgressModalProps) 
             </div>
           </>
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-4 py-3 text-sm text-white/70">
-            <Loader2 size={16} className="animate-spin text-[#a996ff]" />
+          <div className="flex items-center gap-3 rounded-[3px] border border-line bg-[#0c0d10] px-4 py-3 text-sm text-muted">
+            <Loader2 size={16} className="animate-spin text-[#f2b544]" />
             Preparing the boost profile and scanning caches...
           </div>
         )}
 
-        <p className="text-xs leading-relaxed text-white/45">
+        <p className="text-xs leading-relaxed text-dim">
           The game launches as soon as cleaning finishes. You can cancel now and
           nothing is launched.
         </p>

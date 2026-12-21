@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   Cpu,
   Loader2,
@@ -26,8 +26,8 @@ function Card({
 }) {
   return (
     <div className={`glass flex min-w-0 flex-col gap-1.5 px-4 py-3.5 ${className}`}>
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/40">
-        <span className="text-[#a996ff]">{icon}</span>
+      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">
+        <span className="text-[#f2b544]">{icon}</span>
         {label}
       </div>
       <div className="min-w-0">{children}</div>
@@ -45,7 +45,7 @@ function StatusChip({
   const tones = {
     good: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
     warn: "border-amber-400/30 bg-amber-400/10 text-amber-300",
-    muted: "border-white/10 bg-white/[0.06] text-white/60",
+    muted: "border-line bg-panel-2 text-muted",
   };
   return (
     <span
@@ -91,7 +91,7 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
           {report ? (
             <>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="numeric text-sm font-semibold text-white">
+                <span className="numeric text-sm font-semibold text-ink">
                   {report.is_hybrid
                     ? `${report.pcore_count} P-cores`
                     : `${report.logical_cpus} logical CPUs`}
@@ -99,13 +99,13 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
                 {report.is_hybrid && <StatusChip tone="good">Hybrid</StatusChip>}
               </div>
               {report.is_hybrid && (
-                <div className="numeric mt-0.5 text-[11px] text-white/40">
+                <div className="numeric mt-0.5 text-[11px] text-dim">
                   {report.logical_cpus} logical CPUs
                 </div>
               )}
             </>
           ) : (
-            <span className="text-sm text-white/35">Detecting...</span>
+            <span className="text-sm text-dim">Detecting...</span>
           )}
         </Card>
 
@@ -114,19 +114,19 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
           {report ? (
             <>
               <div
-                className="truncate text-sm font-semibold text-white"
+                className="truncate text-sm font-semibold text-ink"
                 title={adapters.join(", ")}
               >
                 {adapters.length > 0 ? adapters.join(", ") : "No hardware adapter found"}
               </div>
               {report.needs_gpu_binding && (
-                <div className="mt-0.5 text-[11px] text-[#67e8f9]">
+                <div className="mt-0.5 text-[11px] text-[#8ef0a6]">
                   Hybrid — discrete binding available
                 </div>
               )}
             </>
           ) : (
-            <span className="text-sm text-white/35">Detecting...</span>
+            <span className="text-sm text-dim">Detecting...</span>
           )}
         </Card>
 
@@ -143,10 +143,10 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
               {report.hags === "unknown" && (
                 <StatusChip tone="muted">Unknown</StatusChip>
               )}
-              <div className="mt-1 text-[11px] text-white/40">Check only</div>
+              <div className="mt-1 text-[11px] text-dim">Check only</div>
             </>
           ) : (
-            <span className="text-sm text-white/35">Detecting...</span>
+            <span className="text-sm text-dim">Detecting...</span>
           )}
         </Card>
 
@@ -159,7 +159,7 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
               <StatusChip tone="muted">Off</StatusChip>
             )
           ) : (
-            <span className="text-sm text-white/35">Detecting...</span>
+            <span className="text-sm text-dim">Detecting...</span>
           )}
         </Card>
 
@@ -167,13 +167,13 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
         <Card icon={<Power size={12} />} label="Power plan">
           {report ? (
             <div
-              className="truncate text-sm font-semibold text-white"
+              className="truncate text-sm font-semibold text-ink"
               title={report.active_power_plan ?? undefined}
             >
               {report.active_power_plan ?? "Unknown"}
             </div>
           ) : (
-            <span className="text-sm text-white/35">Detecting...</span>
+            <span className="text-sm text-dim">Detecting...</span>
           )}
         </Card>
 
@@ -189,7 +189,7 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
                   type="button"
                   onClick={() => void handleEnableHelper()}
                   disabled={enabling}
-                  className="rounded-md border border-[#7c5cff]/40 bg-[#7c5cff]/15 px-2 py-0.5 text-[11px] font-semibold text-[#c4b5fd] transition hover:bg-[#7c5cff]/25 disabled:opacity-50"
+                  className="rounded-[2px] border border-[#f2b544]/40 bg-[#f2b544]/15 px-2 py-0.5 text-[11px] font-semibold text-[#f2b544] transition hover:bg-[#f2b544]/25 disabled:opacity-50"
                 >
                   {enabling ? (
                     <Loader2 size={11} className="animate-spin" />
@@ -200,13 +200,13 @@ export default function SystemReportStrip({ report }: { report: SystemReport | n
               </div>
             )
           ) : (
-            <span className="text-sm text-white/35">Detecting...</span>
+            <span className="text-sm text-dim">Detecting...</span>
           )}
         </Card>
       </div>
 
       {report && report.hags === "disabled" && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+        <div className="flex items-start gap-2.5 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
           <Sparkles size={14} className="mt-0.5 shrink-0 text-amber-300" />
           <span>
             Enable Hardware-Accelerated GPU Scheduling in Windows Settings → System

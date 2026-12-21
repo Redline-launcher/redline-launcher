@@ -1,53 +1,64 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
+﻿import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, Square, X } from "lucide-react";
+import redlineIcon from "../assets/redline-icon.png";
 
-const win = getCurrentWindow();
+// Guarded so the UI can also render outside the Tauri shell (browser preview).
+const win =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+    ? getCurrentWindow()
+    : null;
 
 export default function TitleBar() {
   return (
     <header
       data-tauri-drag-region
-      className="flex h-11 shrink-0 select-none items-center justify-between border-b border-white/[0.06] bg-white/[0.02] pl-4"
+      className="flex h-10 shrink-0 select-none items-center gap-3 border-b border-line bg-[#0c0d10] pl-3.5"
     >
+      <div data-tauri-drag-region className="flex items-center gap-2.5">
+        <img src={redlineIcon} alt="" className="h-4 w-4 rounded-[3px]" />
+        <span
+          data-tauri-drag-region
+          className="text-[12px] font-bold tracking-[0.18em] text-ink"
+        >
+          REDLINE
+        </span>
+        <span className="numeric text-[9px] text-dim">v0.1.0</span>
+      </div>
       <div
         data-tauri-drag-region
-        className="flex items-center gap-2.5"
+        className="flex flex-1 justify-center gap-5 font-mono text-[9px] uppercase tracking-[0.14em] text-dim"
       >
-        <span
-          data-tauri-drag-region
-          className="h-3.5 w-3.5 rounded-full bg-gradient-to-br from-[#7c5cff] to-[#22d3ee] shadow-[0_0_14px_rgba(124,92,255,0.8)]"
-        />
-        <span
-          data-tauri-drag-region
-          className="text-sm font-semibold tracking-wide text-white/90"
-        >
-          Redline
+        <span>
+          MODE <b className="font-medium text-muted">LAUNCHER</b>
+        </span>
+        <span>
+          PROFILE <b className="font-medium text-muted">BOOST</b>
         </span>
       </div>
       <div className="flex h-full items-stretch">
         <button
           type="button"
           aria-label="Minimize"
-          onClick={() => void win.minimize()}
-          className="flex w-11 items-center justify-center text-white/60 transition hover:bg-white/[0.08] hover:text-white"
+          onClick={() => void win?.minimize()}
+          className="flex w-9 items-center justify-center border-l border-transparent text-muted transition hover:border-line hover:bg-[#1a1c21] hover:text-ink"
         >
-          <Minus size={15} />
+          <Minus size={13} />
         </button>
         <button
           type="button"
           aria-label="Toggle maximize"
-          onClick={() => void win.toggleMaximize()}
-          className="flex w-11 items-center justify-center text-white/60 transition hover:bg-white/[0.08] hover:text-white"
+          onClick={() => void win?.toggleMaximize()}
+          className="flex w-9 items-center justify-center border-l border-transparent text-muted transition hover:border-line hover:bg-[#1a1c21] hover:text-ink"
         >
-          <Square size={12} />
+          <Square size={10} />
         </button>
         <button
           type="button"
           aria-label="Close"
-          onClick={() => void win.close()}
-          className="flex w-11 items-center justify-center text-white/60 transition hover:bg-red-500/80 hover:text-white"
+          onClick={() => void win?.close()}
+          className="flex w-9 items-center justify-center border-l border-transparent text-muted transition hover:border-[#4a1f22] hover:bg-[#2a1113] hover:text-danger"
         >
-          <X size={16} />
+          <X size={14} />
         </button>
       </div>
     </header>

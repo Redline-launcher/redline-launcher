@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+﻿import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface EmptyStateProps {
@@ -23,14 +23,16 @@ export default function EmptyState({
       }`}
     >
       <div
-        className={`mb-4 flex items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#7c5cff]/25 to-[#22d3ee]/10 text-[#a996ff] ${
+        className={`mb-4 flex items-center justify-center border border-line bg-[#0c0d10] text-amber ${
           compact ? "h-12 w-12" : "h-16 w-16"
         }`}
       >
         <Icon size={compact ? 22 : 28} />
       </div>
-      <h2 className="text-lg font-semibold text-white">{title}</h2>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-white/50">
+      <h2 className="text-lg font-semibold uppercase tracking-[0.06em] text-ink">
+        {title}
+      </h2>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted">
         {message}
       </p>
       {children && (

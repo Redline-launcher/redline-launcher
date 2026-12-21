@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-variant="a">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Redline - Premium UI prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font: "Inter Tight", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+    --canvas: #06070b;
+    --surface: rgba(255, 255, 255, 0.045);
+    --surface-strong: rgba(255, 255, 255, 0.075);
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.14);
+    --text: #f4f4f6;
+    --muted: rgba(244, 244, 246, 0.48);
+    --violet: #7c5cff;
+    --cyan: #22d3ee;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+    --glow: 0 0 0 1px rgba(124, 92, 255, 0.35), 0 18px 44px -20px rgba(124, 92, 255, 0.65);
+  }
+  html[data-variant="b"] {
+    --surface: rgba(255, 255, 255, 0.028);
+    --surface-strong: rgba(255, 255, 255, 0.05);
+    --line: rgba(255, 255, 255, 0.065);
+    --line-strong: rgba(34, 211, 238, 0.28);
+    --radius: 12px;
+    --radius-sm: 9px;
+    --shadow: 0 20px 50px -30px rgba(0, 0, 0, 1);
+    --glow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 16px 40px -24px rgba(34, 211, 238, 0.5);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--canvas);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Ambient light */
+  .ambient {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(900px 600px at 12% -10%, rgba(124, 92, 255, 0.16), transparent 65%),
+      radial-gradient(800px 520px at 95% 8%, rgba(34, 211, 238, 0.10), transparent 60%),
+      radial-gradient(1000px 700px at 55% 115%, rgba(124, 92, 255, 0.08), transparent 60%);
+  }
+  html[data-variant="b"] .ambient {
+    background:
+      radial-gradient(700px 420px at 80% -12%, rgba(34, 211, 238, 0.10), transparent 60%),
+      radial-gradient(600px 400px at 10% 110%, rgba(124, 92, 255, 0.07), transparent 60%);
+  }
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; opacity: .035; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .app { position: relative; height: 100vh; display: flex; flex-direction: column; }
+
+  /* Title bar */
+  .titlebar {
+    height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px 0 16px; user-select: none;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -0.01em; font-size: 13px; }
+  .brand img { width: 18px; height: 18px; border-radius: 5px; }
+  .brand span span { color: var(--muted); font-weight: 500; }
+  .winctl { display: flex; gap: 2px; }
+  .winctl button {
+    width: 40px; height: 30px; display: grid; place-items: center; border: 0; background: transparent;
+    color: rgba(255,255,255,.55); border-radius: 8px; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .winctl button:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .winctl button.close:hover { background: #e81123; }
+
+  .body { min-height: 0; flex: 1; display: flex; padding: 0 10px 10px; gap: 10px; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 228px; flex: none; display: flex; flex-direction: column; padding: 14px;
+    border-radius: var(--radius); border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    box-shadow: var(--shadow); backdrop-filter: blur(22px);
+  }
+  .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.3); padding: 0 10px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: var(--radius-sm);
+    color: rgba(255,255,255,.55); font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 1px solid transparent; transition: all .18s ease; text-decoration: none;
+  }
+  .nav-item svg { width: 17px; height: 17px; opacity: .8; }
+  .nav-item:hover { color: #fff; background: rgba(255,255,255,.045); }
+  .nav-item.active {
+    color: #fff; background: linear-gradient(90deg, rgba(124,92,255,.22), rgba(34,211,238,.08));
+    border-color: rgba(124,92,255,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  html[data-variant="b"] .nav-item.active {
+    background: rgba(34,211,238,.08); border-color: rgba(34,211,238,.22);
+  }
+  .nav-item .badge { margin-left: auto; font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.55); }
+  .side-card {
+    margin-top: auto; padding: 13px; border-radius: var(--radius-sm);
+    border: 1px solid var(--line); background: rgba(255,255,255,.03);
+  }
+  .side-card .row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .side-card .row b { color: #fff; font-weight: 600; font-family: var(--mono); font-size: 11px; }
+  .meter { height: 4px; border-radius: 999px; background: rgba(255,255,255,.08); margin: 9px 0 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 72%; border-radius: inherit; background: linear-gradient(90deg, var(--violet), var(--cyan)); }
+  html[data-variant="b"] .meter i { background: var(--cyan); }
+
+  /* Main */
+  .main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 20px 22px 12px; overflow: hidden; }
+  .header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .header h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; }
+  .header p { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
+  .actions { display: flex; align-items: center; gap: 8px; }
+
+  .field {
+    display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 11px;
+    border-radius: var(--radius-sm); border: 1px solid var(--line); background: rgba(255,255,255,.03);
+    color: var(--muted); font-size: 12.5px; min-width: 210px; transition: border-color .18s, background .18s;
+  }
+  .field:focus-within { border-color: rgba(124,92,255,.45); background: rgba(255,255,255,.05); }
+  .field input { all: unset; flex: 1; color: #fff; font: inherit; }
+  .field input::placeholder { color: rgba(255,255,255,.3); }
+  .field kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); color: rgba(255,255,255,.4); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px;
+    border-radius: var(--radius-sm); border: 1px solid var(--line); background: rgba(255,255,255,.04);
+    color: rgba(255,255,255,.82); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer;
+    transition: all .18s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .btn.primary {
+    border: 0; color: #fff; background: linear-gradient(135deg, var(--violet), var(--cyan));
+    box-shadow: 0 10px 26px -12px rgba(124,92,255,.8), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .btn.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  html[data-variant="b"] .btn.primary { background: var(--cyan); color: #04141a; box-shadow: 0 10px 26px -14px rgba(34,211,238,.75); }
+
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .seg { display: flex; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.25); }
+  .seg button { width: 30px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: rgba(255,255,255,.4); cursor: pointer; }
+  .seg button.on { background: rgba(255,255,255,.09); color: #fff; }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; overflow-y: auto; padding: 2px 2px 14px; }
+  .grid::-webkit-scrollbar { width: 8px; }
+  .grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,.09); border-radius: 999px; }
+  .card {
+    position: relative; border-radius: var(--radius); overflow: hidden; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface);
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), border-color .22s, box-shadow .22s;
+  }
+  .card:hover { transform: translateY(-4px); border-color: var(--line-strong); box-shadow: var(--glow); }
+  .cover { position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; }
+  .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.5)); }
+  .cover svg { width: 42%; height: 42%; filter: drop-shadow(0 10px 20px rgba(0,0,0,.45)); position: relative; z-index: 1; }
+  .fav {
+    position: absolute; right: 9px; top: 9px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.4);
+    backdrop-filter: blur(8px); color: rgba(255,255,255,.7); cursor: pointer; transition: all .16s;
+  }
+  .fav:hover { background: rgba(0,0,0,.7); transform: scale(1.08); }
+  .fav.on { color: #fbbf24; }
+  .card .meta { padding: 11px 12px 12px; display: flex; align-items: center; gap: 8px; }
+  .card .meta h3 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .src { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 2px 6px; border-radius: 999px; border: 1px solid rgba(34,211,238,.28); color: #67e8f9; background: rgba(34,211,238,.08); }
+  .card .sub { padding: 0 12px 12px; margin-top: -5px; font-family: var(--mono); font-size: 10.5px; color: rgba(255,255,255,.4); display: flex; justify-content: space-between; }
+
+  /* Running bar */
+  .running {
+    flex: none; display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+    border-radius: var(--radius-sm); border: 1px solid rgba(34,211,238,.2);
+    background: linear-gradient(90deg, rgba(34,211,238,.07), rgba(124,92,255,.05));
+  }
+  .running .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .running .name { font-size: 12.5px; font-weight: 600; }
+  .running .time { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,.5); }
+  .running .spacer { flex: 1; }
+
+  /* Variant switcher */
+  .switcher {
+    position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 40;
+    display: flex; align-items: center; gap: 4px; padding: 4px;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+    background: rgba(10,11,16,.82); backdrop-filter: blur(18px);
+    box-shadow: 0 18px 50px -18px rgba(0,0,0,.9);
+  }
+  .switcher button {
+    border: 0; background: transparent; color: rgba(255,255,255,.5);
+    font: inherit; font-size: 11.5px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all .16s;
+  }
+  .switcher button.on { color: #fff; background: rgba(255,255,255,.1); }
+  .switcher .hint { font-size: 10.5px; color: rgba(255,255,255,.3); padding: 0 10px 0 4px; }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="ambient"></div>
+<div class="grain"></div>
+
+<div class="app">
+  <div class="titlebar">
+    <div class="brand">
+      <img src="../src-tauri/icons/128x128@2x.png" alt="Redline" />
+      <span>Redline <span>/ Library</span></span>
+    </div>
+    <div class="winctl">
+      <button aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10"><rect y="4.5" width="10" height="1" fill="currentColor"/></svg></button>
+      <button aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="close" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor"/></svg></button>
+    </div>
+  </div>
+
+  <div class="body">
+    <aside class="sidebar">
+      <nav class="nav" aria-label="Main">
+        <div class="nav-label">Play</div>
+        <a class="nav-item active" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+          Library <span class="badge">12</span>
+        </a>
+        <a class="nav-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+          Favorites <span class="badge">4</span>
+        </a>
+        <div class="nav-label" style="margin-top:16px">Tune</div>
+        <a class="nav-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>
+          Optimizer
+        </a>
+        <a class="nav-item" href="#">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="side-card">
+        <div class="row"><span>Boost profile</span><b>Ready</b></div>
+        <div class="meter"><i></i></div>
+        <div class="row"><span>Admin helper</span><b style="color:#6ee7b7">Connected</b></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div>
+          <h1>Library</h1>
+          <p>12 games · 348 hours played</p>
+        </div>
+        <div class="actions">
+          <label class="field">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input placeholder="Search games..." />
+            <kbd>Ctrl K</kbd>
+          </label>
+          <button class="btn primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            Add game
+          </button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="btn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            Name
+          </button>
+          <button class="btn">Recently played</button>
+        </div>
+        <div class="seg" role="group" aria-label="Layout">
+          <button class="on" aria-label="Grid"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
+          <button aria-label="List"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Cards generated below -->
+      </div>
+
+      <div class="running">
+        <span class="dot"></span>
+        <span class="name">Elden Ring</span>
+        <span class="time">01:24:36</span>
+        <span class="spacer"></span>
+        <button class="btn" style="height:28px;font-size:11.5px">Open details</button>
+        <button class="btn" style="height:28px;font-size:11.5px;border-color:rgba(248,113,113,.3);color:#fca5a5">Stop</button>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="switcher" role="group" aria-label="Prototype variant">
+  <span class="hint">Prototype</span>
+  <button class="on" data-set="a">A · Aurora Glass</button>
+  <button data-set="b">B · Obsidian Edge</button>
+</div>
+
+<script>
+  const games = [
+    { name: "Elden Ring",  time: "126h", g1: "#7c5cff", g2: "#2a1a5e", glyph: "sword" },
+    { name: "Cyberpunk 2077", time: "98h", g1: "#f59e0b", g2: "#5e2a1a", glyph: "diamond" },
+    { name: "Hades II",    time: "41h", g1: "#ef4444", g2: "#3e1530", glyph: "flame" },
+    { name: "Forza Horizon 5", time: "63h", g1: "#22d3ee", g2: "#123a5e", glyph: "car" },
+    { name: "Baldur's Gate 3", time: "152h", g1: "#a78bfa", g2: "#2b1a4a", glyph: "d20" },
+    { name: "Risk of Rain 2", time: "20h", g1: "#34d399", g2: "#0f3a2e", glyph: "orbit" },
+  ];
+  const glyphs = {
+    sword: '<path d="M14 3l7 7-9 9-3-3 9-9z" fill="rgba(255,255,255,.92)"/><path d="M6 12l6 6M3 21l4-4" stroke="rgba(255,255,255,.92)" stroke-width="2" fill="none"/>',
+    diamond: '<path d="M12 2l8 10-8 10L4 12z" fill="rgba(255,255,255,.92)"/><path d="M12 2v20M4 12h16" stroke="rgba(0,0,0,.18)" stroke-width="1.4"/>',
+    flame: '<path d="M12 2c4 5 7 8 7 12a7 7 0 01-14 0c0-2 1-4 3-6 0 2 1 3 2 3 1-3 1-6 2-9z" fill="rgba(255,255,255,.92)"/>',
+    car: '<path d="M3 14l2-5h14l2 5v4h-3v-2H6v2H3z" fill="rgba(255,255,255,.92)"/><circle cx="7" cy="15" r="2" fill="rgba(0,0,0,.35)"/><circle cx="17" cy="15" r="2" fill="rgba(0,0,0,.35)"/>',
+    d20: '<path d="M12 2l9 6v8l-9 6-9-6V8z" fill="rgba(255,255,255,.92)"/><path d="M12 2v20M3 8l18 8M21 8L3 16" stroke="rgba(0,0,0,.2)" stroke-width="1.2"/>',
+    orbit: '<circle cx="12" cy="12" r="4" fill="rgba(255,255,255,.92)"/><ellipse cx="12" cy="12" rx="10" ry="4.5" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.4" transform="rotate(-28 12 12)"/>',
+  };
+  const grid = document.querySelector(".grid");
+  grid.innerHTML = games.map((g, i) => `
+    <article class="card">
+      <div class="cover" style="background: radial-gradient(130% 130% at 20% 0%, ${g.g1}55, transparent 60%), linear-gradient(140deg, ${g.g2}, #0a0b12 78%)">
+        <svg viewBox="0 0 24 24">${glyphs[g.glyph]}</svg>
+        <button class="fav ${i === 0 ? "on" : ""}" aria-label="Favorite">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="${i === 0 ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+        </button>
+      </div>
+      <div class="meta"><h3>${g.name}</h3><span class="src">Steam</span></div>
+      <div class="sub"><span>${g.time} played</span><span>Launch ▸</span></div>
+    </article>`).join("");
+
+  const root = document.documentElement;
+  document.querySelectorAll(".switcher button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".switcher button").forEach((b) => b.classList.toggle("on", b === btn));
+      root.dataset.variant = btn.dataset.set;
+    });
+  });
+</script>
+</body>
+</html>

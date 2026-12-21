@@ -1,9 +1,9 @@
-interface ProgressBarProps {
+﻿interface ProgressBarProps {
   value: number;
   className?: string;
 }
 
-/** 0..1 progress with a violet → cyan gradient fill. */
+/** 0..1 progress as a flat hardware meter. */
 export default function ProgressBar({ value, className = "" }: ProgressBarProps) {
   const clamped = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
   return (
@@ -12,10 +12,10 @@ export default function ProgressBar({ value, className = "" }: ProgressBarProps)
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(clamped * 100)}
-      className={`h-2 w-full overflow-hidden rounded-full bg-white/[0.07] ${className}`}
+      className={`h-1.5 w-full overflow-hidden bg-line ${className}`}
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-[#7c5cff] to-[#22d3ee] transition-[width] duration-300 ease-out"
+        className="h-full bg-amber transition-[width] duration-300 ease-out"
         style={{ width: `${clamped * 100}%` }}
       />
     </div>

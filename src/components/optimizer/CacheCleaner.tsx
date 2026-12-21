@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Loader2, ScanSearch } from "lucide-react";
+﻿import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Loader2, ScanSearch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/ipc";
 import { formatBytes, formatRelative } from "../../lib/format";
@@ -107,23 +107,23 @@ export default function CacheCleaner() {
   return (
     <section aria-label="Cache Cleaner" className="glass flex flex-col p-5">
       <div className="mb-1 flex items-center gap-2">
-        <h2 className="text-lg font-semibold tracking-tight text-white">
+        <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
           Cache Cleaner
         </h2>
         {selectedGame && (
-          <span className="chip normal-case tracking-normal text-[#67e8f9]">
+          <span className="chip normal-case tracking-normal text-[#8ef0a6]">
             Scoped to {selectedGame.name}
           </span>
         )}
       </div>
-      <p className="text-xs leading-relaxed text-white/45">
+      <p className="text-xs leading-relaxed text-dim">
         Preview shader, download, and temp caches before anything is touched.
         Windows Temp, Steam downloading data, and DirectX / GPU shader caches
         are scanned; saves, mods, and screenshots are never included.
       </p>
 
       {/* Static shader warning */}
-      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
+      <div className="mt-4 flex items-start gap-2.5 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-amber-200/90">
         <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-300" />
         <span>
           Cleaning shaders causes a brief stutter on the first launch while
@@ -134,7 +134,7 @@ export default function CacheCleaner() {
       {/* Categories included in scans */}
       {settings && (
         <div className="mt-4">
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-dim">
             Categories included in scans
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -148,8 +148,8 @@ export default function CacheCleaner() {
                   onClick={() => toggleCategory(cat)}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                     on
-                      ? "border-[#7c5cff]/40 bg-[#7c5cff]/15 text-[#c4b5fd]"
-                      : "border-white/10 bg-white/[0.03] text-white/40 hover:text-white/70"
+                      ? "border-[#f2b544]/40 bg-[#f2b544]/15 text-[#f2b544]"
+                      : "border-line bg-[#0c0d10] text-dim hover:text-muted"
                   }`}
                 >
                   {CATEGORY_LABELS[cat]}
@@ -176,7 +176,7 @@ export default function CacheCleaner() {
           {scanning ? "Scanning caches..." : "Scan caches"}
         </button>
         {scanning && (
-          <p className="mt-2 text-center text-xs text-white/40">
+          <p className="mt-2 text-center text-xs text-dim">
             Scanning caches... This only reads folder sizes and never deletes
             anything.
           </p>
@@ -185,16 +185,16 @@ export default function CacheCleaner() {
 
       {/* Result card */}
       {cacheResult && (
-        <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.06] p-4">
+        <div className="mt-4 rounded-[3px] border border-emerald-400/25 bg-emerald-400/[0.06] p-4">
           <div className="flex items-start gap-3">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-400" />
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium leading-relaxed text-white">
+              <div className="text-sm font-medium leading-relaxed text-ink">
                 Reclaimed {formatBytes(cacheResult.bytes_freed)} ·{" "}
                 {cacheResult.files_deleted} files recycled ·{" "}
                 {cacheResult.files_skipped} skipped
               </div>
-              <div className="mt-1 text-[11px] text-white/45">
+              <div className="mt-1 text-[11px] text-dim">
                 Files were moved to the Recycle Bin. Empty it to free the disk
                 space permanently.
               </div>
@@ -206,18 +206,18 @@ export default function CacheCleaner() {
               <button
                 type="button"
                 onClick={() => setShowSkipped((v) => !v)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-white/60 transition hover:text-white"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted transition hover:text-ink"
               >
                 {showSkipped ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                 {showSkipped ? "Hide" : "Show"} skipped files (
                 {cacheResult.skipped.length})
               </button>
               {showSkipped && (
-                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-white/[0.06] bg-black/25 p-2.5">
+                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-[3px] border border-line bg-black/25 p-2.5">
                   {cacheResult.skipped.map((skip) => (
                     <div
                       key={`${skip.path}-${skip.reason}`}
-                      className="numeric break-all text-[11px] leading-relaxed text-white/55"
+                      className="numeric break-all text-[11px] leading-relaxed text-muted"
                     >
                       {skip.path} — {skip.reason}
                     </div>
@@ -241,11 +241,11 @@ export default function CacheCleaner() {
 
       {/* History */}
       <div className="mt-5">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/40">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-dim">
           Recent cleans
         </div>
         {history.length === 0 ? (
-          <p className="text-xs text-white/35">No cleans recorded yet.</p>
+          <p className="text-xs text-dim">No cleans recorded yet.</p>
         ) : (
           <ul className="divide-y divide-white/[0.05]">
             {history.slice(0, 5).map((run) => (
@@ -253,14 +253,14 @@ export default function CacheCleaner() {
                 key={run.id}
                 className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-xs"
               >
-                <span className="text-white/65">
+                <span className="text-ink/65">
                   {formatRelative(run.started_at)}
                 </span>
-                <span className="numeric ml-auto text-[#67e8f9]">
+                <span className="numeric ml-auto text-[#8ef0a6]">
                   {formatBytes(run.bytes_freed)}
                 </span>
-                <span className="numeric text-white/45">{run.files} files</span>
-                <span className="numeric text-white/35">
+                <span className="numeric text-dim">{run.files} files</span>
+                <span className="numeric text-dim">
                   {run.skipped} skipped
                 </span>
               </li>
@@ -276,7 +276,7 @@ export default function CacheCleaner() {
         title="Before you clean caches"
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-3 text-sm leading-relaxed text-amber-200/90">
+          <div className="flex items-start gap-3 rounded-[3px] border border-amber-400/25 bg-amber-400/[0.07] px-3.5 py-3 text-sm leading-relaxed text-amber-200/90">
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-300" />
             <span>
               Cleaning shader caches (DirectX, NVIDIA, AMD) causes a brief

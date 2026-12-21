@@ -1,4 +1,4 @@
-import {
+﻿import {
   FolderOpen,
   FolderPlus,
   Gamepad2,
@@ -34,11 +34,11 @@ function Section({
     <section className="glass p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight text-white">
+          <h2 className="text-lg font-semibold tracking-tight text-ink">
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-xs leading-relaxed text-white/45">
+            <p className="mt-0.5 text-xs leading-relaxed text-dim">
               {description}
             </p>
           )}
@@ -62,10 +62,10 @@ function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-white/[0.05] py-3 last:border-b-0">
+    <div className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-b-0">
       <div className="min-w-0">
-        <div className="text-sm font-medium text-white">{title}</div>
-        <p className="mt-0.5 text-xs text-white/45">{description}</p>
+        <div className="text-sm font-medium text-ink">{title}</div>
+        <p className="mt-0.5 text-xs text-dim">{description}</p>
       </div>
       <Toggle checked={checked} onChange={onChange} label={title} />
     </div>
@@ -83,7 +83,7 @@ function Chip({
 }) {
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] text-white/75 ${
+      className={`inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-panel-2 px-2.5 py-1 text-[11px] text-muted ${
         mono ? "numeric" : ""
       }`}
     >
@@ -94,7 +94,7 @@ function Chip({
         type="button"
         aria-label={`Remove ${label}`}
         onClick={onRemove}
-        className="shrink-0 rounded-full p-0.5 text-white/45 transition hover:bg-white/10 hover:text-red-300"
+        className="shrink-0 rounded-full p-0.5 text-dim transition hover:bg-panel-2 hover:text-red-300"
       >
         <X size={11} />
       </button>
@@ -118,7 +118,7 @@ export default function SettingsView() {
 
   if (!settings) {
     return (
-      <div className="glass p-6 text-sm text-white/40">Loading settings...</div>
+      <div className="glass p-6 text-sm text-dim">Loading settings...</div>
     );
   }
 
@@ -194,10 +194,11 @@ export default function SettingsView() {
   return (
     <div className="flex max-w-4xl flex-col gap-5 pb-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
+        <div className="label">Module 04 / Configuration</div>
+        <h1 className="mt-1 text-[30px] font-bold uppercase leading-none tracking-[0.06em] text-ink">
           Settings
         </h1>
-        <p className="mt-1 text-sm text-white/45">
+        <p className="mt-2 text-[12.5px] text-muted">
           General behavior, Steam library, and watched folders.
         </p>
       </header>
@@ -225,20 +226,20 @@ export default function SettingsView() {
           />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-white/[0.05] pt-4">
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-white/55">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
             <ShieldCheck
               size={14}
               className={
-                report?.helper_connected ? "text-emerald-400" : "text-white/35"
+                report?.helper_connected ? "text-signal" : "text-dim"
               }
             />
             <span>
               Admin helper:{" "}
               {report?.helper_connected ? (
-                <span className="font-medium text-emerald-300">Connected</span>
+                <span className="font-medium text-signal">Connected</span>
               ) : (
-                <span className="text-white/45">Not connected</span>
+                <span className="text-dim">Not connected</span>
               )}
             </span>
           </div>
@@ -295,11 +296,11 @@ export default function SettingsView() {
           </button>
         }
       >
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-dim">
           Ignored apps
         </div>
         {settings.steam_ignored_appids.length === 0 ? (
-          <p className="mt-1.5 text-xs text-white/35">Nothing ignored.</p>
+          <p className="mt-1.5 text-xs text-dim">Nothing ignored.</p>
         ) : (
           <>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -312,7 +313,7 @@ export default function SettingsView() {
                 />
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-white/35">
+            <p className="mt-2 text-[11px] text-dim">
               Removing an appid only makes the next scan reconsider it.
             </p>
           </>
@@ -340,17 +341,17 @@ export default function SettingsView() {
         }
       >
         {settings.watched_folders.length === 0 ? (
-          <p className="text-xs text-white/35">No folders watched yet.</p>
+          <p className="text-xs text-dim">No folders watched yet.</p>
         ) : (
           <ul className="space-y-1.5">
             {settings.watched_folders.map((folder) => (
               <li
                 key={folder}
-                className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2"
+                className="flex items-center gap-3 rounded-[3px] border border-line bg-[#0c0d10] px-3 py-2"
               >
-                <FolderOpen size={14} className="shrink-0 text-[#a996ff]" />
+                <FolderOpen size={14} className="shrink-0 text-[#f2b544]" />
                 <span
-                  className="numeric min-w-0 flex-1 truncate text-xs text-white/70"
+                  className="numeric min-w-0 flex-1 truncate text-xs text-muted"
                   title={folder}
                 >
                   {folder}
@@ -359,7 +360,7 @@ export default function SettingsView() {
                   type="button"
                   aria-label={`Stop watching ${folder}`}
                   onClick={() => removeWatchedFolder(folder)}
-                  className="shrink-0 rounded-full p-1 text-white/40 transition hover:bg-white/10 hover:text-red-300"
+                  className="shrink-0 rounded-full p-1 text-dim transition hover:bg-panel-2 hover:text-red-300"
                 >
                   <X size={13} />
                 </button>
