@@ -1,4 +1,5 @@
-﻿pub mod boost;
+﻿pub mod bench;
+pub mod boost;
 pub mod cache;
 pub mod commands;
 pub mod db;
@@ -14,7 +15,27 @@ pub mod win;
 use state::AppState;
 use tauri::Manager;
 
+/// Writes panics to `%LOCALAPPDATA%\Redline\crash.log` for later inspection.
+/// Nothing is ever uploaded: reporting is local and opt-in by the user.
+fn install_crash_log() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let line = format!("[{}] {info}\n", chrono::Utc::now().to_rfc3339());
+        let path = state::data_dir().join("crash.log");
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
+            use std::io::Write;
+            let _ = file.write_all(line.as_bytes());
+        }
+        previous(info);
+    }));
+}
+
 pub fn run() {
+    install_crash_log();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -93,6 +114,9 @@ pub fn run() {
             commands::optimizer::list_startup_apps,
             commands::optimizer::set_startup_app,
             commands::optimizer::sample_system,
+            commands::optimizer::run_benchmark,
+            commands::optimizer::list_benchmarks,
+            commands::optimizer::delete_benchmark,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Redline")

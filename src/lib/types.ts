@@ -37,8 +37,24 @@ export type View =
   | "favorites"
   | "stats"
   | "monitor"
+  | "benchmark"
   | "optimizer"
   | "settings";
+
+export interface BenchMetrics {
+  cpu_single: number;
+  cpu_multi: number;
+  memory_mb_s: number;
+  disk_write_mb_s: number;
+  disk_read_mb_s: number;
+  score: number;
+}
+
+export interface BenchRecord extends BenchMetrics {
+  id: number;
+  at: number;
+  label: string;
+}
 
 export interface DiskSample {
   mount: string;

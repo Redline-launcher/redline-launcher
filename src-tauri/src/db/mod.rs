@@ -1,6 +1,7 @@
 //! SQLite persistence: one connection guarded by a mutex, schema migrations
 //! keyed off `PRAGMA user_version`.
 
+pub mod benchmarks;
 pub mod cache_runs;
 pub mod games;
 pub mod history;
@@ -84,6 +85,23 @@ PRAGMA user_version = 3;
 COMMIT;
 "#;
 
+const SCHEMA_V4: &str = r#"
+BEGIN;
+CREATE TABLE IF NOT EXISTS benchmarks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    cpu_single INTEGER NOT NULL,
+    cpu_multi INTEGER NOT NULL,
+    memory_mb_s INTEGER NOT NULL,
+    disk_write_mb_s INTEGER NOT NULL,
+    disk_read_mb_s INTEGER NOT NULL,
+    score INTEGER NOT NULL
+);
+PRAGMA user_version = 4;
+COMMIT;
+"#;
+
 fn migrate(conn: &Connection) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -98,6 +116,10 @@ fn migrate(conn: &Connection) -> Result<()> {
     if version < 3 {
         conn.execute_batch(SCHEMA_V3)
             .context("applying schema v3")?;
+    }
+    if version < 4 {
+        conn.execute_batch(SCHEMA_V4)
+            .context("applying schema v4")?;
     }
     Ok(())
 }
@@ -147,8 +169,16 @@ mod tests {
         let db = Db::open_in_memory().unwrap();
         db.with_conn(|conn| {
             let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-            assert_eq!(v, 3);
-            for table in ["games", "sessions", "settings", "cache_runs", "history", "game_profiles"] {
+            assert_eq!(v, 4);
+            for table in [
+                "games",
+                "sessions",
+                "settings",
+                "cache_runs",
+                "history",
+                "game_profiles",
+                "benchmarks",
+            ] {
                 let n: i64 = conn.query_row(
                     "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
                     [table],

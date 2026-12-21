@@ -3,6 +3,7 @@ import {
   BarChart3,
   ChevronsLeft,
   ChevronsRight,
+  Gauge,
   Home,
   LayoutGrid,
   Settings as SettingsIcon,
@@ -31,6 +32,7 @@ const PLAY: NavItem[] = [
 
 const TUNE: NavItem[] = [
   { view: "monitor", label: "Monitor", icon: Activity },
+  { view: "benchmark", label: "Benchmark", icon: Gauge },
   { view: "optimizer", label: "Optimizer", icon: Zap },
   { view: "settings", label: "Settings", icon: SettingsIcon },
 ];

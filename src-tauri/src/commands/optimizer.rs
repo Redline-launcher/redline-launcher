@@ -476,6 +476,44 @@ pub fn set_app_priority(
     Ok(())
 }
 
+/// Runs the short system benchmark and stores it in the history.
+#[tauri::command]
+pub async fn run_benchmark(
+    app: AppHandle,
+    label: String,
+) -> Result<crate::db::benchmarks::BenchRecord, String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = handle.state::<AppState>();
+        let metrics = crate::bench::run();
+        let at = chrono::Utc::now().timestamp();
+        state
+            .db
+            .with_conn(|conn| crate::db::benchmarks::add(conn, at, &label, &metrics))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub fn list_benchmarks(
+    state: State<AppState>,
+) -> Result<Vec<crate::db::benchmarks::BenchRecord>, String> {
+    state
+        .db
+        .with_conn(|conn| crate::db::benchmarks::list(conn, 50))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_benchmark(state: State<AppState>, id: i64) -> Result<(), String> {
+    state
+        .db
+        .with_conn(|conn| crate::db::benchmarks::delete(conn, id))
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn list_startup_apps() -> Vec<crate::startup::StartupApp> {
     crate::startup::list_apps()

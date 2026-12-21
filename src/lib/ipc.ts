@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   BackgroundApp,
+  BenchRecord,
   BoostSettings,
   CacheCategory,
   CachePlan,
@@ -83,6 +84,9 @@ export const api = {
   listHistory: () => invoke<HistoryEntry[]>("list_history"),
   undoHistory: (id: number) => invoke<void>("undo_history", { id }),
   sampleSystem: () => invoke<SystemSample>("sample_system"),
+  runBenchmark: (label: string) => invoke<BenchRecord>("run_benchmark", { label }),
+  listBenchmarks: () => invoke<BenchRecord[]>("list_benchmarks"),
+  deleteBenchmark: (id: number) => invoke<void>("delete_benchmark", { id }),
   listStartupApps: () => invoke<StartupApp[]>("list_startup_apps"),
   setStartupApp: (name: string, enabled: boolean) =>
     invoke<void>("set_startup_app", { name, enabled }),

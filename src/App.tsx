@@ -5,6 +5,7 @@ import LaunchProgressModal from "./components/LaunchProgressModal";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
 import NavRail from "./components/NavRail";
+import BenchmarkView from "./views/BenchmarkView";
 import DashboardView from "./views/DashboardView";
 import LibraryView from "./views/LibraryView";
 import MonitorView from "./views/MonitorView";
@@ -142,6 +143,8 @@ export default function App() {
             <StatsView />
           ) : view === "monitor" ? (
             <MonitorView />
+          ) : view === "benchmark" ? (
+            <BenchmarkView />
           ) : view === "optimizer" ? (
             <OptimizerView />
           ) : (

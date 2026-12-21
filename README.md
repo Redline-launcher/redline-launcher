@@ -12,7 +12,7 @@ system WebView2 runtime, which keeps the single `.exe` small.
 ## Features
 
 - **Library** - add games manually (`.exe` picker) or auto-detect from Steam;
-  grid or list views, search, favorites, and sorting.
+  featured game, shelves, search, favorites, and sorting.
 - **Game detail panel** - edit name, description, launch arguments, and extra
   temp folders; Launch, Boost & Launch, and Stop.
 - **Real game icons** - each game shows its own icon, taken from its
@@ -20,6 +20,21 @@ system WebView2 runtime, which keeps the single `.exe` small.
   as fallback.
 - **Playtime tracking** - live timer while a game runs, saved every 30 s and on
   exit, including games started outside Redline (tracked, not boosted).
+- **Dashboard** - library and system at a glance: playtime, running games,
+  quick actions, boost profile, live system status, and recent sessions.
+- **Stats page** - total playtime, most played game and its share, average and
+  longest session, this week vs last week, per-game ranking, a 14-day activity
+  chart, and recent sessions, all computed from the local database.
+- **Performance Center** - Quick Boost in *Safe* or *Performance* mode, Revert,
+  power plan switching, a background process manager with priority controls,
+  a startup application manager (reversible), and a change history with Undo.
+- **System monitor** - live CPU, RAM, GPU, disk, and network readings, plus a
+  compact always-on-top overlay window.
+- **Benchmark center** - a repeatable CPU / memory / disk benchmark with score,
+  history, and before/after comparison (FPS capture is not included; see
+  Known limitations).
+- **Per-game profiles** - a game can have its own boost profile, applied
+  automatically whenever it launches from Redline.
 - **Boost profile** - each step can be toggled:
   - Power plan (High performance, or Ultimate Performance with High fallback;
     the previous plan is restored on exit)
@@ -83,6 +98,11 @@ fresh terminal works even if cargo isn't on `PATH`.
 Use **Settings -> Open data folder** to open this location. Delete it to reset
 Redline completely (games and settings are lost; installed games are not).
 
+**Backup / restore:** with Redline closed, copy this folder somewhere safe. To
+restore, close Redline and copy the backup back into place (the database plus
+the covers folder). Crash logs are written to `crash.log` in the same folder
+and are never uploaded.
+
 ## The admin helper
 
 Redline itself always runs unelevated. A few Windows operations need
@@ -134,3 +154,12 @@ cache cleaning, Game Mode/HAGS checks - runs without elevation.
 - Only Steam is auto-detected; Epic, GOG, and others are added manually.
 - Playtime for games started outside Redline is tracked only while Redline
   runs.
+- FPS, frame times and 1% lows are not captured: that needs a capture driver
+  such as PresentMon. The Benchmark page measures CPU, memory and disk
+  throughput instead.
+- CPU/GPU temperatures are not available through the standard Windows APIs, so
+  the monitor shows "No temperature sensor available" instead of a guess.
+- Automatic updates need a hosted update endpoint and are not enabled; install a
+  new build from the NSIS installer.
+- Crash reports are written locally (`%LOCALAPPDATA%\\Redline`) and are never
+  uploaded without consent.
