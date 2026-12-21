@@ -5,6 +5,7 @@ pub mod cache_runs;
 pub mod games;
 pub mod sessions;
 pub mod settings;
+pub mod stats;
 
 use anyhow::{anyhow, Context, Result};
 use rusqlite::Connection;

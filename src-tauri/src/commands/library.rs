@@ -278,6 +278,16 @@ pub fn get_cover(state: State<AppState>, id: i64) -> Option<String> {
     Some(format!("data:image/{mime};base64,{encoded}"))
 }
 
+/// Aggregated library statistics for the Stats page.
+#[tauri::command]
+pub fn get_stats(state: State<AppState>) -> Result<crate::db::stats::Stats, String> {
+    let now = chrono::Utc::now().timestamp();
+    state
+        .db
+        .with_conn(|conn| crate::db::stats::compute_stats(conn, now))
+        .map_err(|e| e.to_string())
+}
+
 /// The game's own icon (the one its desktop shortcut shows), taken from its
 /// executable and returned as a PNG data URL. `None` when it has no icon.
 #[tauri::command]

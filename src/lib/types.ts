@@ -31,7 +31,7 @@ export const CATEGORY_LABELS: Record<CacheCategory, string> = {
 export type SortKey = "name" | "playtime" | "size" | "added" | "last_played";
 export type PowerTarget = "ultimate" | "high";
 export type HagsMode = "enabled" | "disabled" | "unknown";
-export type View = "library" | "favorites" | "optimizer" | "settings";
+export type View = "library" | "favorites" | "stats" | "optimizer" | "settings";
 export type Layout = "grid" | "list";
 export type ToastKind = "info" | "success" | "error";
 
@@ -233,6 +233,41 @@ export interface LibraryChangedEvent {
 
 export interface HelperStatusEvent {
   connected: boolean;
+}
+
+export interface GameStat {
+  game_id: number;
+  name: string;
+  playtime_seconds: number;
+  favorite: boolean;
+}
+
+export interface DayStat {
+  /** `YYYY-MM-DD` (UTC). */
+  date: string;
+  seconds: number;
+}
+
+export interface RecentSession {
+  game_id: number;
+  name: string;
+  started_at: number;
+  seconds: number;
+}
+
+export interface Stats {
+  total_playtime_seconds: number;
+  games: number;
+  favorites: number;
+  sessions: number;
+  avg_session_seconds: number;
+  longest_session_seconds: number;
+  last_7_days_seconds: number;
+  prev_7_days_seconds: number;
+  install_bytes: number;
+  per_game: GameStat[];
+  daily: DayStat[];
+  recent: RecentSession[];
 }
 
 export interface Toast {

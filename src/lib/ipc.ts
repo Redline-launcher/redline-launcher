@@ -14,6 +14,7 @@ import type {
   RunningInfo,
   ScanSummary,
   Settings,
+  Stats,
   SystemReport,
 } from "./types";
 
@@ -32,6 +33,7 @@ export const api = {
   getCover: (id: number) => invoke<string | null>("get_cover", { id }),
   getGameIcon: (id: number) =>
     invoke<string | null>("get_game_icon", { id }),
+  getStats: () => invoke<Stats>("get_stats"),
   pickWatchedFolder: () => invoke<string | null>("pick_watched_folder"),
 
   // Launch

@@ -4,9 +4,11 @@ import GameDetail from "./components/GameDetail";
 import LaunchProgressModal from "./components/LaunchProgressModal";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
+import NavRail from "./components/NavRail";
 import LibraryView from "./views/LibraryView";
 import OptimizerView from "./views/OptimizerView";
 import SettingsView from "./views/SettingsView";
+import StatsView from "./views/StatsView";
 import { formatDuration } from "./lib/format";
 import { useStore } from "./lib/store";
 import type {
@@ -128,9 +130,12 @@ export default function App() {
     <div className="flex h-screen flex-col">
       <TitleBar />
       <div className="flex min-h-0 flex-1">
-        <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
+        <NavRail />
+        <main className="min-w-0 flex-1 overflow-y-auto px-7 py-5">
           {view === "library" || view === "favorites" ? (
             <LibraryView favoritesOnly={view === "favorites"} />
+          ) : view === "stats" ? (
+            <StatsView />
           ) : view === "optimizer" ? (
             <OptimizerView />
           ) : (

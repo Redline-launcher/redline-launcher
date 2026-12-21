@@ -15,7 +15,7 @@ export default function ProgressBar({ value, className = "" }: ProgressBarProps)
       className={`h-1.5 w-full overflow-hidden bg-line ${className}`}
     >
       <div
-        className="h-full bg-white transition-[width] duration-300 ease-out"
+        className="h-full bg-[#ff5d5d] transition-[width] duration-300 ease-out"
         style={{ width: `${clamped * 100}%` }}
       />
     </div>

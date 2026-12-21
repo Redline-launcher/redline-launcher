@@ -21,7 +21,7 @@ export default function Toggle({
       onClick={() => onChange(!checked)}
       className={`relative h-4 w-[30px] shrink-0 rounded-full border transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40 ${
         checked
-          ? "border-white bg-white"
+          ? "border-[#ff5d5d] bg-[#ff5d5d]"
           : "border-white/[0.16] bg-black/40"
       }`}
     >

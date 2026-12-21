@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Redline - Arcade prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+    --bg: #0a0c11;
+    --panel: #10131a;
+    --panel-2: #151923;
+    --line: rgba(255,255,255,.07);
+    --line-2: rgba(255,255,255,.14);
+    --text: #f2f4f8;
+    --muted: rgba(242,244,248,.52);
+    --dim: rgba(242,244,248,.3);
+    --red: #ff5d5d;
+    --red-2: #ff8a5c;
+    --green: #5cf2a1;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(800px 500px at 82% -10%, rgba(255,93,93,.10), transparent 60%),
+      radial-gradient(700px 500px at -5% 100%, rgba(90,110,255,.10), transparent 60%);
+  }
+  .app { position: relative; height: 100vh; display: flex; flex-direction: column; }
+
+  /* Title bar */
+  .bar { height: 46px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); user-select: none; }
+  .brand { display: flex; align-items: center; gap: 9px; font-size: 11px; font-weight: 800; letter-spacing: .2em; }
+  .brand img { width: 17px; height: 17px; border-radius: 4px; }
+  .bar .crash { flex: 1; }
+  .winctl { display: flex; gap: 2px; }
+  .winctl button { width: 36px; height: 28px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); border-radius: 6px; cursor: pointer; }
+  .winctl button:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .winctl button.close:hover { background: #e81123; }
+
+  .shell { flex: 1; min-height: 0; display: flex; }
+
+  /* Icon rail */
+  .rail { width: 68px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 0; border-right: 1px solid var(--line); }
+  .rail button {
+    width: 42px; height: 42px; display: grid; place-items: center; border: 0; background: none;
+    color: var(--muted); border-radius: 11px; cursor: pointer; position: relative; transition: all .16s;
+  }
+  .rail button:hover { background: rgba(255,255,255,.05); color: var(--text); }
+  .rail button.on { background: rgba(255,93,93,.12); color: var(--red); }
+  .rail button.on::before { content: ""; position: absolute; left: -13px; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: var(--red); }
+  .rail .spacer { flex: 1; }
+  .rail .me { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(140deg, #ff5d5d, #ffb35c); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #1a0b0b; cursor: pointer; }
+
+  /* Main */
+  .main { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 28px 30px; }
+  .main::-webkit-scrollbar { width: 10px; }
+  .main::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 99px; border: 3px solid var(--bg); }
+
+  .topline { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .topline h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+  .topline .count { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: .1em; }
+  .topline .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .search {
+    display: flex; align-items: center; gap: 8px; height: 36px; width: 240px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.03); color: var(--dim);
+  }
+  .search:focus-within { border-color: var(--line-2); }
+  .search input { all: unset; flex: 1; font: inherit; font-size: 12.5px; color: var(--text); }
+  .search input::placeholder { color: var(--dim); }
+  .add {
+    height: 36px; padding: 0 16px; border: 0; border-radius: 9px; cursor: pointer;
+    background: var(--red); color: #1c0808; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .02em;
+    display: inline-flex; align-items: center; gap: 7px; transition: all .16s;
+    box-shadow: 0 10px 24px -10px rgba(255,93,93,.6);
+  }
+  .add:hover { background: #ff7373; transform: translateY(-1px); }
+
+  /* Featured hero */
+  .featured {
+    position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+    min-height: 250px; display: flex; align-items: center; gap: 30px; padding: 30px 36px;
+    background:
+      radial-gradient(80% 130% at 88% 10%, var(--f1, rgba(255,93,93,.28)), transparent 62%),
+      linear-gradient(120deg, var(--f2, #1a1420), #0b0d12 70%);
+    transition: background .5s;
+  }
+  .featured::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(10,12,17,.65) 0%, transparent 55%);
+  }
+  .feat-art {
+    position: relative; z-index: 1; width: 168px; height: 168px; flex: none; border-radius: 22px;
+    display: grid; place-items: center; border: 1px solid rgba(255,255,255,.14);
+    background: linear-gradient(150deg, var(--a1, #38223a), #0b0d13 82%);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.8), 0 0 70px -18px var(--glow, rgba(255,93,93,.5));
+  }
+  .feat-art svg { width: 46%; height: 46%; filter: drop-shadow(0 12px 22px rgba(0,0,0,.55)); }
+  .feat-info { position: relative; z-index: 1; min-width: 0; }
+  .feat-kicker { font-family: var(--mono); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
+  .feat-info h2 { margin: 8px 0 0; font-size: 38px; font-weight: 800; letter-spacing: -.025em; line-height: 1; }
+  .feat-meta { display: flex; gap: 9px; align-items: center; margin-top: 12px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .feat-meta i { width: 3px; height: 3px; border-radius: 50%; background: var(--dim); }
+  .feat-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .btn {
+    height: 38px; padding: 0 22px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-2); background: rgba(255,255,255,.05); color: var(--text);
+    transition: all .16s;
+  }
+  .btn:hover { background: rgba(255,255,255,.1); }
+  .btn.play { background: var(--red); border-color: transparent; color: #1c0808; box-shadow: 0 12px 26px -12px rgba(255,93,93,.7); }
+  .btn.play:hover { background: #ff7373; transform: translateY(-1px); }
+
+  /* Shelves */
+  .section { margin-top: 26px; }
+  .section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .section-head h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+  .section-head span { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+  .section-head .more { margin-left: auto; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); cursor: pointer; background: none; border: 0; }
+  .section-head .more:hover { color: var(--text); }
+
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+  .card {
+    position: relative; border-radius: 12px; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel);
+    transition: transform .18s, border-color .18s, background .18s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--line-2); background: var(--panel-2); }
+  .card .art {
+    position: relative; aspect-ratio: 16/9; display: grid; place-items: center; overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background: radial-gradient(120% 100% at 50% 0%, var(--c1, rgba(255,255,255,.1)), transparent 60%), linear-gradient(150deg, var(--c2, #1a1d28), #0a0c11 82%);
+  }
+  .card .art svg { width: 38%; height: 38%; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+  .card .art .src { position: absolute; left: 9px; top: 8px; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+  .card .art .run { position: absolute; right: 9px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px rgba(92,242,161,.8); }
+  .card .info { padding: 10px 12px 12px; display: flex; align-items: center; gap: 8px; }
+  .card .info b { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .card .info span { font-family: var(--mono); font-size: 8.5px; color: var(--dim); }
+  .card .sub { padding: 0 12px 12px; margin-top: -4px; display: flex; gap: 8px; font-family: var(--mono); font-size: 8.5px; color: var(--dim); }
+  .card .sub .play { margin-left: auto; color: var(--red); font-weight: 500; opacity: 0; transition: opacity .16s; }
+  .card:hover .sub .play { opacity: 1; }
+
+  /* Stats view */
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.02); }
+  .seg button { height: 30px; padding: 0 13px; border: 0; border-right: 1px solid var(--line); background: none; color: var(--dim); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .seg button:last-child { border-right: 0; }
+  .seg button:hover { color: var(--text); }
+  .seg button.on { background: rgba(255,255,255,.07); color: var(--text); }
+
+  .metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .metric { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 13px 15px; min-width: 0; }
+  .metric.wide { grid-column: span 2; background: radial-gradient(90% 130% at 0% 0%, rgba(255,93,93,.13), transparent 70%), var(--panel); }
+  .metric span { display: block; font-family: var(--mono); font-size: 8px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+  .metric b { display: block; margin-top: 7px; font-size: 23px; font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metric b.name { font-size: 13px; padding: 5px 0; white-space: normal; line-height: 1.15; overflow: visible; }
+  .metric b span { display: inline; font-family: inherit; font-size: 12px; letter-spacing: 0; color: var(--muted); margin-left: 1px; }
+  .metric small { display: block; margin-top: 7px; font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-top: 14px; }
+  .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px 18px 18px; }
+  .panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .panel-head h3 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
+  .panel-head span { font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+  .bars { display: flex; flex-direction: column; }
+  .bar-row { display: grid; grid-template-columns: 28px 130px 1fr 58px; align-items: center; gap: 11px; padding: 7px 0; }
+  .bar-row .ico { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; border: 1px solid var(--line); overflow: hidden; background: linear-gradient(150deg, var(--i1, #22293a), #0b0d13 80%); }
+  .bar-row .ico svg { width: 56%; height: 56%; opacity: .9; }
+  .bar-row .nm { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .track { display: block; height: 6px; border-radius: 99px; background: rgba(255,255,255,.055); overflow: hidden; }
+  .bar-row .fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--red), var(--red-2)); }
+  .bar-row .t { font-family: var(--mono); font-size: 9.5px; color: var(--muted); text-align: right; }
+
+  .chart { display: flex; align-items: flex-end; gap: 5px; height: 132px; padding-top: 6px; }
+  .chart i { flex: 1; border-radius: 3px 3px 0 0; background: rgba(255,93,93,.28); transition: background .15s; min-height: 3px; }
+  .chart i:hover { background: var(--red); }
+  .chart i.hot { background: linear-gradient(180deg, var(--red), rgba(255,93,93,.2)); }
+  .chart-axis { display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--mono); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+
+  .recent { display: flex; flex-direction: column; }
+  .recent .row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .recent .row:last-child { border-bottom: 0; }
+  .recent .ico { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; border: 1px solid var(--line); overflow: hidden; background: linear-gradient(150deg, var(--i1, #22293a), #0b0d13 80%); }
+  .recent .ico svg { width: 56%; height: 56%; opacity: .9; }
+  .recent .nm { font-size: 12px; font-weight: 600; }
+  .recent .when { font-family: var(--mono); font-size: 8.5px; letter-spacing: .08em; color: var(--dim); margin-left: 3px; }
+  .recent .len { margin-left: auto; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><img src="../src-tauri/icons/128x128@2x.png" alt="" /> REDLINE</div>
+    <div class="crash"></div>
+    <div class="winctl">
+      <button aria-label="Minimize"><svg width="10" height="10" viewBox="0 0 10 10"><rect y="4.5" width="10" height="1" fill="currentColor"/></svg></button>
+      <button aria-label="Maximize"><svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></button>
+      <button class="close" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor"/></svg></button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="rail">
+      <button class="on" id="navLibrary" aria-label="Library"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <button aria-label="Favorites"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+      <button id="navStats" aria-label="Stats"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+      <button aria-label="Optimizer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></button>
+      <button aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg></button>
+      <div class="spacer"></div>
+      <div class="me">N</div>
+    </aside>
+
+    <main class="main">
+      <div id="viewLibrary">
+      <div class="topline">
+        <h1>Library</h1>
+        <span class="count">06 GAMES · 500 H PLAYED</span>
+        <div class="right">
+          <label class="search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input placeholder="Search your games" />
+          </label>
+          <button class="add"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg> Add game</button>
+        </div>
+      </div>
+
+      <section class="featured" id="featured" aria-label="Featured game">
+        <div class="feat-art" id="featArt"><svg viewBox="0 0 24 24" id="featGlyph"></svg></div>
+        <div class="feat-info">
+          <div class="feat-kicker" id="featKicker">Continue playing</div>
+          <h2 id="featName">Elden Ring</h2>
+          <div class="feat-meta" id="featMeta"></div>
+          <div class="feat-actions">
+            <button class="btn play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg> Play</button>
+            <button class="btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg> Boost &amp; Launch</button>
+            <button class="btn">Details</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h3>Jump back in</h3><span>Recent</span><button class="more">View all</button></div>
+        <div class="row" id="recent"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h3>All games</h3><span>06</span><button class="more">Sort: name</button></div>
+        <div class="row" id="all"></div>
+      </section>
+      </div>
+
+      <!-- Stats view -->
+      <div id="viewStats" hidden>
+        <div class="topline">
+          <h1>Stats</h1>
+          <span class="count">ALL TIME</span>
+          <div class="right">
+            <div class="seg">
+              <button class="on">All time</button>
+              <button>30 days</button>
+              <button>7 days</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric wide">
+            <span>Total playtime</span>
+            <b>500<span>h</span> 12<span>m</span></b>
+            <small>Across 6 games · 128 sessions</small>
+          </div>
+          <div class="metric"><span>Most played</span><b class="name">Baldur's Gate 3</b><small>152 h · 30% of total</small></div>
+          <div class="metric"><span>Avg session</span><b>3<span>h</span> 54<span>m</span></b><small>Longest 6 h 12 m</small></div>
+          <div class="metric"><span>This week</span><b>9<span>h</span> 20<span>m</span></b><small>+18% vs last week</small></div>
+          <div class="metric"><span>Library size</span><b>381<span>GB</span></b><small>6 games · 2 favorites</small></div>
+        </div>
+
+        <div class="cols">
+          <section class="panel">
+            <div class="panel-head"><h3>Playtime by game</h3><span>ALL TIME</span></div>
+            <div class="bars" id="bars"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h3>Activity</h3><span>LAST 14 DAYS</span></div>
+            <div class="chart" id="chart"></div>
+            <div class="chart-axis"><span>Dec 8</span><span>Today</span></div>
+          </section>
+        </div>
+
+        <section class="panel" style="margin-top:14px">
+          <div class="panel-head"><h3>Recently played</h3><span>SESSIONS</span></div>
+          <div class="recent" id="recentList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+  const games = [
+    { name: "Elden Ring", time: "126 h", size: "56.2 GB", src: "Steam", run: true, a1: "#3b2f6e", c1: "rgba(150,120,255,.35)", c2: "#241b45", f1: "rgba(255,93,93,.24)", f2: "#1c1420", glow: "rgba(150,120,255,.45)", glyph: "sword" },
+    { name: "Cyberpunk 2077", time: "98 h", size: "74.8 GB", src: "Steam", run: false, a1: "#5e3a14", c1: "rgba(255,190,80,.3)", c2: "#3a2510", f1: "rgba(255,190,80,.22)", f2: "#20180c", glow: "rgba(255,190,80,.4)", glyph: "chip" },
+    { name: "Hades II", time: "41 h", size: "12.4 GB", src: "Steam", run: false, a1: "#5e1a24", c1: "rgba(255,90,90,.32)", c2: "#3a1018", f1: "rgba(255,90,90,.24)", f2: "#201014", glow: "rgba(255,90,90,.4)", glyph: "flame" },
+    { name: "Forza Horizon 5", time: "63 h", size: "110 GB", src: "Steam", run: false, a1: "#123a4a", c1: "rgba(60,200,220,.3)", c2: "#0d2a38", f1: "rgba(60,200,220,.22)", f2: "#0c1a20", glow: "rgba(60,200,220,.4)", glyph: "wheel" },
+    { name: "Baldur's Gate 3", time: "152 h", size: "122 GB", src: "Steam", run: false, a1: "#1d4030", c1: "rgba(130,230,160,.26)", c2: "#122c22", f1: "rgba(130,230,160,.2)", f2: "#101c16", glow: "rgba(130,230,160,.35)", glyph: "dice" },
+    { name: "Risk of Rain 2", time: "20 h", size: "6.1 GB", src: "Local", run: false, a1: "#22305e", c1: "rgba(120,160,255,.3)", c2: "#141c33", f1: "rgba(120,160,255,.22)", f2: "#101526", glow: "rgba(120,160,255,.4)", glyph: "orbit" },
+  ];
+  const glyphs = {
+    sword: '<path d="M14 3l7 7-9 9-3-3 9-9z" fill="rgba(255,255,255,.92)"/><path d="M6 12l6 6M3 21l4-4" stroke="rgba(255,255,255,.92)" stroke-width="2" fill="none"/>',
+    chip:  '<rect x="6" y="6" width="12" height="12" rx="1" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.8"/><rect x="9.5" y="9.5" width="5" height="5" fill="rgba(255,255,255,.92)"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="rgba(255,255,255,.92)" stroke-width="1.6"/>',
+    flame: '<path d="M12 2c4 5 7 8 7 12a7 7 0 01-14 0c0-2 1-4 3-6 0 2 1 3 2 3 1-3 1-6 2-9z" fill="rgba(255,255,255,.92)"/>',
+    wheel: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="rgba(255,255,255,.92)"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5" stroke="rgba(255,255,255,.92)" stroke-width="1.6"/>',
+    dice:  '<path d="M12 2l9 6v8l-9 6-9-6V8z" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="1.8"/><path d="M12 2v20M3 8l18 8M21 8L3 16" stroke="rgba(255,255,255,.65)" stroke-width="1"/>',
+    orbit: '<circle cx="12" cy="12" r="3.6" fill="rgba(255,255,255,.92)"/><ellipse cx="12" cy="12" rx="10" ry="4.4" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.5" transform="rotate(-28 12 12)"/>',
+  };
+
+  function card(g) {
+    return `<article class="card">
+      <div class="art" style="--c1:${g.c1};--c2:${g.c2}">
+        <svg viewBox="0 0 24 24">${glyphs[g.glyph]}</svg>
+        <span class="src">${g.src}</span>
+        ${g.run ? '<span class="run"></span>' : ""}
+      </div>
+      <div class="info"><b>${g.name}</b><span>${g.time} played</span></div>
+      <div class="sub"><span>${g.size}</span><span class="play">▶ Play</span></div>
+    </article>`;
+  }
+  document.getElementById("recent").innerHTML = games.slice(0, 4).map(card).join("");
+  document.getElementById("all").innerHTML = games.map(card).join("");
+
+  const featured = document.getElementById("featured");
+  const f = games[0];
+  featured.style.setProperty("--f1", f.f1);
+  featured.style.setProperty("--f2", f.f2);
+  const art = document.getElementById("featArt");
+  art.style.setProperty("--a1", f.a1);
+  art.style.setProperty("--glow", f.glow);
+  document.getElementById("featGlyph").innerHTML = glyphs[f.glyph];
+  document.getElementById("featName").textContent = f.name;
+  document.getElementById("featMeta").innerHTML = `<span>${f.time} played</span><i></i><span>${f.size}</span><i></i><span>${f.src}</span>`;
+
+  /* Stats view */
+  const hours = (s) => parseInt(s, 10);
+  const maxH = Math.max(...games.map((g) => hours(g.time)));
+  document.getElementById("bars").innerHTML = [...games]
+    .sort((a, b) => hours(b.time) - hours(a.time))
+    .map((g) => `
+      <div class="bar-row">
+        <span class="ico" style="--i1:${g.a1}"><svg viewBox="0 0 24 24">${glyphs[g.glyph]}</svg></span>
+        <span class="nm">${g.name}</span>
+        <span class="track"><span class="fill" style="width:${Math.round(hours(g.time) / maxH * 100)}%"></span></span>
+        <span class="t">${g.time}</span>
+      </div>`).join("");
+
+  const days = [0.4, 1.2, 0.5, 2.4, 0, 0.8, 3.1, 1.6, 0, 2.2, 0.4, 1.1, 2.8, 0.9];
+  const maxD = Math.max(...days);
+  document.getElementById("chart").innerHTML = days
+    .map((d) => `<i class="${d === maxD ? "hot" : ""}" style="height:${Math.max(3, (d / maxD) * 100)}%" title="${d} h"></i>`)
+    .join("");
+
+  document.getElementById("recentList").innerHTML = [
+    ["Elden Ring", "Today · 14:02", "1 h 24 m"],
+    ["Cyberpunk 2077", "Yesterday · 21:40", "2 h 05 m"],
+    ["Baldur's Gate 3", "Dec 19 · 20:12", "4 h 32 m"],
+    ["Hades II", "Dec 18 · 18:05", "0 h 48 m"],
+  ].map(([n, w, l], i) => {
+    const g = games[i % games.length];
+    return `<div class="row"><span class="ico" style="--i1:${g.a1}"><svg viewBox="0 0 24 24">${glyphs[g.glyph]}</svg></span><span class="nm">${n}</span><span class="when">${w}</span><span class="len">${l}</span></div>`;
+  }).join("");
+
+  const vL = document.getElementById("viewLibrary");
+  const vS = document.getElementById("viewStats");
+  const nL = document.getElementById("navLibrary");
+  const nS = document.getElementById("navStats");
+  function go(which) {
+    const stats = which === "stats";
+    vL.hidden = stats;
+    vS.hidden = !stats;
+    nL.classList.toggle("on", !stats);
+    nS.classList.toggle("on", stats);
+  }
+  nL.addEventListener("click", () => go("library"));
+  nS.addEventListener("click", () => go("stats"));
+</script>
+</body>
+</html>

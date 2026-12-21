@@ -64,6 +64,7 @@ pub fn run() {
             commands::library::scan_steam,
             commands::library::get_cover,
             commands::library::get_game_icon,
+            commands::library::get_stats,
             commands::library::pick_watched_folder,
             commands::launch::boost_and_launch,
             commands::launch::launch_game,
