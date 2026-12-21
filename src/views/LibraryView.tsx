@@ -55,13 +55,6 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
   const featured = result.find((g) => running[g.id]) ?? result[0] ?? null;
   const featuredRunning = featured ? running[featured.id] : undefined;
   const featuredLaunching = featured ? launching === featured.id : false;
-  const recent = useMemo(
-    () =>
-      [...result]
-        .sort((a, b) => (b.last_played ?? 0) - (a.last_played ?? 0))
-        .slice(0, 4),
-    [result]
-  );
 
   const handleAdd = async () => {
     setAdding(true);
@@ -309,18 +302,6 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
             )
           ) : (
             <>
-              <Shelf title="Jump back in" tag="Recent">
-                {recent.map((game) => (
-                  <GameCard
-                    key={game.id}
-                    game={game}
-                    running={Boolean(running[game.id])}
-                    onOpen={selectGame}
-                    onToggleFavorite={(g) => void toggleFavorite(g)}
-                  />
-                ))}
-              </Shelf>
-
               <Shelf title="All games" tag={String(result.length).padStart(2, "0")}>
                 <AnimatePresence mode="popLayout">
                   {result.map((game) => (
