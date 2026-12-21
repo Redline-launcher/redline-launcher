@@ -9,8 +9,12 @@ use windows::Win32::Graphics::Gdi::{
     BI_RGB, DIB_RGB_COLORS,
 };
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
-use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
-use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+use windows::Win32::UI::Controls::{IImageList, ILD_TRANSPARENT};
+use windows::Win32::UI::Shell::{
+    SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_SYSICONINDEX,
+    SHIL_EXTRALARGE, SHIL_JUMBO,
+};
+use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
 
 /// Converts 32-bit BGRA pixels (top-down) to RGBA.
 fn bgra_to_rgba(bgra: &[u8]) -> Vec<u8> {
@@ -102,13 +106,38 @@ fn icon_to_rgba(hicon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option
     }
 }
 
-/// PNG bytes of the large shell icon for `exe`, or `None` when it has none.
-pub fn exe_icon_png(exe: &Path) -> Option<Vec<u8>> {
-    let wide: Vec<u16> = exe
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
+fn wide_z(path: &Path) -> Vec<u16> {
+    path.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
+}
+
+/// The sharpest shell icon for `exe`: the jumbo (256 px) system image list
+/// first, then extra-large (48 px), then the plain 32 px large icon. Using the
+/// system list keeps the icon identical to the one Explorer shows.
+fn shell_hicon(exe: &Path) -> Option<HICON> {
+    let wide = wide_z(exe);
+    let mut info = SHFILEINFOW::default();
+    let ok = unsafe {
+        SHGetFileInfoW(
+            PCWSTR(wide.as_ptr()),
+            FILE_ATTRIBUTE_NORMAL,
+            Some(&mut info),
+            std::mem::size_of::<SHFILEINFOW>() as u32,
+            SHGFI_SYSICONINDEX,
+        )
+    };
+    if ok != 0 {
+        for list_id in [SHIL_JUMBO, SHIL_EXTRALARGE] {
+            let Ok(list) = (unsafe { SHGetImageList::<IImageList>(list_id as i32) }) else {
+                continue;
+            };
+            if let Ok(hicon) = unsafe { list.GetIcon(info.iIcon, ILD_TRANSPARENT.0) } {
+                if !hicon.is_invalid() {
+                    return Some(hicon);
+                }
+            }
+        }
+    }
+
     let mut info = SHFILEINFOW::default();
     let ok = unsafe {
         SHGetFileInfoW(
@@ -122,7 +151,12 @@ pub fn exe_icon_png(exe: &Path) -> Option<Vec<u8>> {
     if ok == 0 || info.hIcon.is_invalid() {
         return None;
     }
-    let hicon = info.hIcon;
+    Some(info.hIcon)
+}
+
+/// PNG bytes of the sharpest shell icon for `exe`, or `None` when it has none.
+pub fn exe_icon_png(exe: &Path) -> Option<Vec<u8>> {
+    let hicon = shell_hicon(exe)?;
     let png = icon_to_rgba(hicon).and_then(|(w, h, rgba)| encode_png(w, h, &rgba).ok());
     unsafe {
         let _ = DestroyIcon(hicon);
@@ -153,5 +187,8 @@ mod tests {
         }
         let png = exe_icon_png(exe).expect("explorer.exe has a shell icon");
         assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+        // IHDR width: the jumbo image list should give a sharp 256 px icon.
+        let width = u32::from_be_bytes([png[16], png[17], png[18], png[19]]);
+        assert!(width >= 256, "expected a jumbo icon, got {width}px");
     }
 }
