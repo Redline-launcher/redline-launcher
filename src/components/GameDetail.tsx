@@ -13,7 +13,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/ipc";
 import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import { useStore } from "../lib/store";
@@ -80,6 +80,8 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [deleteCover, setDeleteCover] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // Escape must cancel the rename, not let the blur handler save it.
+  const nameCancelled = useRef(false);
 
   // Keep drafts in sync when the game changes underneath us (refresh, cover
   // change, switching games).
@@ -100,6 +102,11 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   };
 
   const commitName = () => {
+    if (nameCancelled.current) {
+      nameCancelled.current = false;
+      setName(game.name);
+      return;
+    }
     const trimmed = name.trim();
     if (!trimmed || trimmed === game.name) {
       setName(game.name);
@@ -247,6 +254,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             onKeyDown={(e) => {
               if (e.key === "Enter") e.currentTarget.blur();
               if (e.key === "Escape") {
+                nameCancelled.current = true;
                 setName(game.name);
                 e.currentTarget.blur();
               }

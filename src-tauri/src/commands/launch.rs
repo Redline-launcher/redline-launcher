@@ -65,6 +65,13 @@ pub fn boost_and_launch_inner(
     state: &AppState,
     game_id: i64,
 ) -> Result<(), String> {
+    // One boost at a time: the UI and a tray quick launch can race otherwise,
+    // and the loser's cleanup would restore the winner's snapshot.
+    let _boost_guard = state
+        .boost_guard
+        .try_lock()
+        .map_err(|_| "another boost is already in progress".to_string())?;
+
     if state.running.contains(game_id) {
         return Err("already running".into());
     }
@@ -86,6 +93,11 @@ pub fn boost_and_launch_inner(
     }
     state.launch_cancel.store(false, Ordering::SeqCst);
 
+    // Check the guard before taking the snapshot: a failure here means another
+    // boost is active, so its snapshot must NOT be restored by this call.
+    if let Err(e) = crate::boost::pipeline::prelaunch_guard(&state.db) {
+        return Err(e);
+    }
     if let Err(e) = apply_prelaunch(app, state, &game, &boost) {
         restore_pending(app, state);
         return Err(e.to_string());

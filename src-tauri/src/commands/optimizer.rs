@@ -17,7 +17,7 @@ use crate::win::process::snapshot_processes;
 use crate::win::sysstate::{self, HagsMode};
 use crate::win::topology::{self, CpuSet};
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Everything the Optimizer page shows about the machine.
@@ -123,7 +123,27 @@ fn cache_roots_for(state: &AppState, game_id: Option<i64>) -> CacheRoots {
             if game.source == "steam" {
                 steam_appid = game.external_id.clone();
             }
-            game_temp_dirs = game.temp_dirs.iter().map(PathBuf::from).collect();
+            let game_dir = game
+                .install_dir
+                .clone()
+                .map(PathBuf::from)
+                .or_else(|| Path::new(&game.exe_path).parent().map(Path::to_path_buf))
+                .unwrap_or_default();
+            game_temp_dirs = game
+                .temp_dirs
+                .iter()
+                .map(|d| PathBuf::from(crate::cache::safety::expand_env_vars(d)))
+                .filter(|dir| {
+                    // Defensive re-check for rows stored before validation existed.
+                    match crate::cache::safety::validate_game_temp_dir(dir, &game_dir) {
+                        Ok(()) => true,
+                        Err(e) => {
+                            eprintln!("[cache] skipping temp folder: {e}");
+                            false
+                        }
+                    }
+                })
+                .collect();
         }
     }
     crate::cache::env_roots(steam_root, steam_running, steam_appid, game_temp_dirs)
@@ -160,6 +180,9 @@ pub fn save_settings(
 
     if settings.watched_folders != previous.watched_folders {
         crate::library::watcher::sync(&app, &state);
+    }
+    if settings.tray_quick_launch != previous.tray_quick_launch {
+        crate::tray::rebuild_tray(&app);
     }
     Ok(settings)
 }

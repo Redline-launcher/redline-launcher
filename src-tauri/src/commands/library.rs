@@ -1,7 +1,7 @@
 //! Library commands: listing, adding, editing, removing, covers, and the
 //! Steam import.
 
-use crate::cache::safety::path_is_under;
+use crate::cache::safety::{expand_env_vars, path_is_under, validate_game_temp_dir};
 use crate::commands::notify_library_changed;
 use crate::db::games::{self, Game, GamePatch};
 use crate::library::add::add_game_from_path;
@@ -69,16 +69,47 @@ pub fn add_game_via_dialog(
     Ok(Some(game))
 }
 
+/// The folder a game lives in: its install dir, or the exe's parent.
+fn game_dir_of(game: &Game) -> PathBuf {
+    match &game.install_dir {
+        Some(dir) if !dir.is_empty() => PathBuf::from(dir),
+        _ => Path::new(&game.exe_path)
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default(),
+    }
+}
+
 #[tauri::command]
 pub fn update_game(
+    app: AppHandle,
     state: State<AppState>,
     id: i64,
     patch: GamePatch,
 ) -> Result<Game, String> {
-    state
+    let mut patch = patch;
+    if let Some(dirs) = patch.temp_dirs.as_ref() {
+        let game = state
+            .db
+            .with_conn(|conn| games::get_game(conn, id))
+            .map_err(|e| e.to_string())?;
+        let game_dir = game_dir_of(&game);
+        let mut normalized = Vec::with_capacity(dirs.len());
+        for dir in dirs {
+            let expanded = expand_env_vars(dir.trim().trim_matches('"'));
+            let path = PathBuf::from(&expanded);
+            validate_game_temp_dir(&path, &game_dir)?;
+            normalized.push(path.to_string_lossy().into_owned());
+        }
+        patch.temp_dirs = Some(normalized);
+    }
+    let updated = state
         .db
         .with_conn(|conn| games::update_game(conn, id, &patch))
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    // A rename or favorite toggle changes the tray menu.
+    crate::tray::rebuild_tray(&app);
+    Ok(updated)
 }
 
 #[tauri::command]

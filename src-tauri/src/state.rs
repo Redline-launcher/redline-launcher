@@ -22,6 +22,9 @@ pub struct AppState {
     pub cache_plan: Mutex<Option<CachePlan>>,
     /// Set by `cancel_pending_launch` while a boosted launch is in flight.
     pub launch_cancel: AtomicBool,
+    /// Serializes boosted launches so two threads (UI + tray) can never both
+    /// pass the guard and take a snapshot.
+    pub boost_guard: Mutex<()>,
     /// Live folder watcher for newly appeared game executables.
     pub watcher: Mutex<Option<FolderWatcher>>,
 }
@@ -53,6 +56,7 @@ impl AppState {
             helper: Mutex::new(None),
             cache_plan: Mutex::new(None),
             launch_cancel: AtomicBool::new(false),
+            boost_guard: Mutex::new(()),
             watcher: Mutex::new(None),
         }
     }

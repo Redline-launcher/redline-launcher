@@ -54,6 +54,9 @@ export default function CacheCleaner() {
   }, [cacheResult]);
 
   const startScan = async () => {
+    // Drop any previous plan/result so the new plan's modal is not blocked by
+    // an old result card that was never closed.
+    resetCacheFlow();
     setScanning(true);
     try {
       const plan = await api.scanCaches(selectedGameId);

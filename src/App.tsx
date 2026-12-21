@@ -60,6 +60,8 @@ export default function App() {
             },
           },
           launching: s.launching === p.game_id ? null : s.launching,
+          // Steps belong to one launch; drop the previous launch's list.
+          boostSteps: [],
         });
       });
 
@@ -92,7 +94,9 @@ export default function App() {
 
       await register<BoostStepEvent>("boost:step", (p) => {
         const s = useStore.getState();
-        useStore.setState({ boostSteps: [...s.boostSteps, p] });
+        // Bounded: nothing renders the full history, and a long session must
+        // not grow this list forever.
+        useStore.setState({ boostSteps: [...s.boostSteps, p].slice(-200) });
         if (p.status === "failed") {
           s.toast("error", `Boost failed at ${p.step}: ${p.detail}`);
         } else if (p.status === "warning") {

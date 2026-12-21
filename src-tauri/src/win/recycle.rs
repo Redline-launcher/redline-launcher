@@ -12,8 +12,8 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows::Win32::UI::Shell::{
-    SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_NORECURSION, FOF_SILENT,
-    FO_DELETE, SHFILEOPSTRUCTW,
+    SHFileOperationW, SHQueryRecycleBinW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI,
+    FOF_NORECURSION, FOF_SILENT, FO_DELETE, SHFILEOPSTRUCTW, SHQUERYRBINFO,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -120,13 +120,36 @@ fn reg_dword(key: PCWSTR, value: PCWSTR) -> Option<u32> {
     }
 }
 
+/// Volume root (e.g. `C:\`) of `path` as a NUL-terminated wide string.
+fn volume_root_wide(path: &Path) -> Result<Vec<u16>, String> {
+    let wide: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut root = vec![0u16; 1024];
+    unsafe { GetVolumePathNameW(PCWSTR(wide.as_ptr()), &mut root) }
+        .map_err(|e| e.to_string())?;
+    Ok(root)
+}
+
+/// Bytes currently held by the Recycle Bin on `path`'s volume. `None` when the
+/// shell cannot report it.
+fn recycle_bin_usage(path: &Path) -> Option<u64> {
+    let root = volume_root_wide(path).ok()?;
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        ..Default::default()
+    };
+    unsafe { SHQueryRecycleBinW(PCWSTR(root.as_ptr()), &mut info) }.ok()?;
+    u64::try_from(info.i64Size).ok()
+}
+
 /// Size limit (bytes) above which a file cannot be recycled on the volume
 /// containing `path`. Errors when the volume has no usable Recycle Bin
 /// (removable/network drive, or Recycle Bin disabled via `NukeOnDelete`).
 pub fn recycle_limit_bytes(path: &Path) -> Result<u64, String> {
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-    let mut root = vec![0u16; 1024];
-    unsafe { GetVolumePathNameW(PCWSTR(wide.as_ptr()), &mut root) }.map_err(|e| e.to_string())?;
+    let root = volume_root_wide(path)?;
     let root_pcw = PCWSTR(root.as_ptr());
     let drive_type = unsafe { GetDriveTypeW(root_pcw) };
     if drive_type != 3 {
@@ -168,14 +191,19 @@ pub fn recycle_limit_bytes(path: &Path) -> Result<u64, String> {
     Ok(limit)
 }
 
-/// Errors with a human-readable reason when the file is too large for the
-/// Recycle Bin on its volume or the volume cannot recycle.
+/// Errors with a human-readable reason when the file would not fit in the
+/// Recycle Bin's remaining space on its volume (a full bin makes Windows
+/// delete permanently) or the volume cannot recycle.
 pub fn check_recyclable_size(path: &Path) -> Result<(), String> {
     let limit = recycle_limit_bytes(path)?;
+    // Without a usage figure, fall back to the capacity check only.
+    let used = recycle_bin_usage(path).unwrap_or(0);
+    let available = limit.saturating_sub(used);
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
-    if size > limit {
+    if size > available {
         return Err(format!(
-            "file is larger than the Recycle Bin limit ({} MB)",
+            "not enough room in the Recycle Bin ({} MB free of {} MB); empty it and try again",
+            available / (1024 * 1024),
             limit / (1024 * 1024)
         ));
     }
@@ -222,6 +250,12 @@ mod tests {
         assert_eq!(default_capacity_limit(40 * GB), 2 * GB); // 5%
         assert_eq!(default_capacity_limit(60 * GB), 6 * GB); // 10%
         assert_eq!(default_capacity_limit(200 * GB), 10 * GB); // capped at 10 GB
+    }
+
+    #[test]
+    fn recycle_bin_usage_is_queryable_for_the_temp_volume() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(recycle_bin_usage(dir.path()).is_some());
     }
 
     #[test]

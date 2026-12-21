@@ -33,6 +33,14 @@ pub fn is_protected(path: &Path) -> bool {
         "\\documents\\",
         "\\saved games\\",
         "\\appdata\\roaming\\",
+        // System and application locations: never walked as cache roots.
+        "\\windows\\",
+        "\\program files\\",
+        "\\program files (x86)\\",
+        "\\programdata\\",
+        "\\desktop\\",
+        "\\downloads\\",
+        "\\appdata\\local\\packages\\",
     ];
     if PROTECTED_PAIRS.iter().any(|pair| wrapped.contains(pair)) {
         return true;
@@ -53,15 +61,66 @@ pub fn is_protected(path: &Path) -> bool {
     false
 }
 
-/// Rejects relative paths and any root that is (or is inside) a protected location.
+/// Rejects relative paths, drive roots, and any root that is (or is inside) a
+/// protected location.
 pub fn validate_root(root: &Path) -> Result<(), String> {
     if !root.is_absolute() {
         return Err(format!("cache root is not an absolute path: {}", root.display()));
+    }
+    // `C:\` (prefix + root) would walk the whole drive.
+    if components_lower(root).len() <= 2 {
+        return Err(format!("cache root cannot be a drive root: {}", root.display()));
     }
     if is_protected(root) {
         return Err(format!("cache root is a protected location: {}", root.display()));
     }
     Ok(())
+}
+
+/// Like `validate_root`, and additionally refuses a game temp folder that is
+/// the game's install folder or one of its parents, so the cache cleaner can
+/// never recycle the game itself. A cache subfolder inside the install folder
+/// is allowed, since that is where many shader caches live.
+pub fn validate_game_temp_dir(dir: &Path, game_dir: &Path) -> Result<(), String> {
+    validate_root(dir)?;
+    if path_is_under(game_dir, dir) {
+        return Err(format!(
+            "cache root contains the game folder: {}",
+            dir.display()
+        ));
+    }
+    Ok(())
+}
+
+/// Expands `%NAME%` environment references (`%LOCALAPPDATA%\Game\Cache`).
+/// Unknown names are left as-is so nothing is silently dropped.
+pub fn expand_env_vars(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%') {
+            Some(end) if !after[..end].is_empty() => {
+                let name = &after[..end];
+                match std::env::var(name) {
+                    Ok(value) => out.push_str(&value),
+                    Err(_) => {
+                        out.push('%');
+                        out.push_str(name);
+                        out.push('%');
+                    }
+                }
+                rest = &after[end + 1..];
+            }
+            _ => {
+                out.push('%');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Lowercased components with `.` removed and `..` resolved lexically (never
@@ -122,6 +181,11 @@ mod tests {
             r"C:\Games\Game\save\a",
             r"C:\Games\Game\saves\a",
             r"C:\Games\Game\MODS\a",
+            r"C:\Windows\System32\x.dll",
+            r"C:\Program Files\Game\x",
+            r"C:\ProgramData\Game\x",
+            r"C:\Users\U\Downloads\x",
+            r"C:\Users\U\Desktop\x",
             r"C:\Cache\x.SAV",
             r"C:\Cache\x.save",
             r"C:\Cache\x.sfs",
@@ -153,9 +217,41 @@ mod tests {
         assert!(validate_root(Path::new(r"D:\Steam\steamapps\common\X")).is_err());
         assert!(validate_root(Path::new(r"relative\temp")).is_err());
         assert!(validate_root(Path::new(r"Temp")).is_err());
+        assert!(validate_root(Path::new(r"C:\")).is_err());
+        assert!(validate_root(Path::new(r"C:\Windows\Temp")).is_err());
+        assert!(validate_root(Path::new(r"C:\Program Files\Game")).is_err());
         assert!(validate_root(Path::new(r"C:\Users\U\AppData\Local\Temp")).is_ok());
         assert!(validate_root(Path::new(r"C:\Users\U\AppData\Local\D3DSCache")).is_ok());
         assert!(validate_root(Path::new(r"D:\SteamLibrary\steamapps\workshop\temp")).is_ok());
+    }
+
+    #[test]
+    fn expand_env_vars_expands_known_names_and_keeps_unknown_ones() {
+        let local = std::env::var("LOCALAPPDATA").unwrap();
+        assert_eq!(
+            expand_env_vars(r"%LOCALAPPDATA%\Game\Cache"),
+            format!(r"{local}\Game\Cache")
+        );
+        assert_eq!(expand_env_vars(r"100%_done"), "100%_done");
+        assert_eq!(
+            expand_env_vars(r"%REDLINE_TEST_UNKNOWN_VAR%\x"),
+            r"%REDLINE_TEST_UNKNOWN_VAR%\x"
+        );
+        assert_eq!(expand_env_vars(r"D:\plain"), r"D:\plain");
+    }
+
+    #[test]
+    fn game_temp_dir_must_not_overlap_the_game_folder() {
+        let game = Path::new(r"D:\Games\MyGame");
+        assert!(validate_game_temp_dir(Path::new(r"D:\Games\MyGame\cache"), game).is_ok());
+        assert!(validate_game_temp_dir(Path::new(r"D:\Games\MyGame"), game).is_err());
+        assert!(validate_game_temp_dir(Path::new(r"D:\Games"), game).is_err());
+        assert!(validate_game_temp_dir(Path::new(r"D:\"), game).is_err());
+        assert!(validate_game_temp_dir(
+            Path::new(r"C:\Users\U\AppData\Local\MyGame\Cache"),
+            game
+        )
+        .is_ok());
     }
 
     #[test]
