@@ -4,6 +4,7 @@
 pub mod cache_runs;
 pub mod games;
 pub mod history;
+pub mod profiles;
 pub mod sessions;
 pub mod settings;
 pub mod stats;
@@ -72,6 +73,17 @@ PRAGMA user_version = 2;
 COMMIT;
 "#;
 
+const SCHEMA_V3: &str = r#"
+BEGIN;
+CREATE TABLE IF NOT EXISTS game_profiles (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    boost TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+PRAGMA user_version = 3;
+COMMIT;
+"#;
+
 fn migrate(conn: &Connection) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -82,6 +94,10 @@ fn migrate(conn: &Connection) -> Result<()> {
     if version < 2 {
         conn.execute_batch(SCHEMA_V2)
             .context("applying schema v2")?;
+    }
+    if version < 3 {
+        conn.execute_batch(SCHEMA_V3)
+            .context("applying schema v3")?;
     }
     Ok(())
 }
@@ -131,8 +147,8 @@ mod tests {
         let db = Db::open_in_memory().unwrap();
         db.with_conn(|conn| {
             let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-            assert_eq!(v, 2);
-            for table in ["games", "sessions", "settings", "cache_runs", "history"] {
+            assert_eq!(v, 3);
+            for table in ["games", "sessions", "settings", "cache_runs", "history", "game_profiles"] {
                 let n: i64 = conn.query_row(
                     "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
                     [table],

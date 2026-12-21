@@ -20,13 +20,21 @@ fn load_game(state: &AppState, game_id: i64) -> Result<Game, String> {
         .map_err(|e| e.to_string())
 }
 
-fn boost_settings(state: &AppState) -> BoostSettings {
-    state
-        .settings
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .boost
-        .clone()
+/// The game's custom profile when it has one, otherwise the global settings.
+fn boost_settings(state: &AppState, game_id: i64) -> BoostSettings {
+    let custom = state
+        .db
+        .with_conn(|conn| crate::db::profiles::get(conn, game_id))
+        .ok()
+        .flatten();
+    custom.unwrap_or_else(|| {
+        state
+            .settings
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .boost
+            .clone()
+    })
 }
 
 /// Working directory for the spawned process: the game's install dir when
@@ -87,7 +95,7 @@ pub fn boost_and_launch_inner(
     }
 
     let game = load_game(state, game_id)?;
-    let boost = boost_settings(state);
+    let boost = boost_settings(state, game_id);
     if boost.power_plan || boost.ram_trim {
         ensure_helper(app, state);
     }

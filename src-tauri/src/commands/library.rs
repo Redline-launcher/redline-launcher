@@ -257,6 +257,39 @@ pub fn pick_watched_folder(
     Ok(Some(dir_string))
 }
 
+/// The game's custom boost profile, or `None` when it uses the global one.
+#[tauri::command]
+pub fn get_game_profile(
+    state: State<AppState>,
+    game_id: i64,
+) -> Result<Option<crate::db::settings::BoostSettings>, String> {
+    state
+        .db
+        .with_conn(|conn| crate::db::profiles::get(conn, game_id))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn save_game_profile(
+    state: State<AppState>,
+    game_id: i64,
+    boost: crate::db::settings::BoostSettings,
+) -> Result<(), String> {
+    let now = chrono::Utc::now().timestamp();
+    state
+        .db
+        .with_conn(|conn| crate::db::profiles::save(conn, game_id, &boost, now))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn clear_game_profile(state: State<AppState>, game_id: i64) -> Result<(), String> {
+    state
+        .db
+        .with_conn(|conn| crate::db::profiles::clear(conn, game_id))
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn get_cover(state: State<AppState>, id: i64) -> Option<String> {
     let cover = state

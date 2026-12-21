@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   BackgroundApp,
+  BoostSettings,
   CacheCategory,
   CachePlan,
   CacheResult,
@@ -40,6 +41,12 @@ export const api = {
   getGameIcon: (id: number) =>
     invoke<string | null>("get_game_icon", { id }),
   getStats: () => invoke<Stats>("get_stats"),
+  getGameProfile: (gameId: number) =>
+    invoke<BoostSettings | null>("get_game_profile", { gameId }),
+  saveGameProfile: (gameId: number, boost: BoostSettings) =>
+    invoke<void>("save_game_profile", { gameId, boost }),
+  clearGameProfile: (gameId: number) =>
+    invoke<void>("clear_game_profile", { gameId }),
   pickWatchedFolder: () => invoke<string | null>("pick_watched_folder"),
 
   // Launch

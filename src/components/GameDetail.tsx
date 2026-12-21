@@ -17,8 +17,9 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/ipc";
 import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import { useStore } from "../lib/store";
-import type { Game, GamePatch } from "../lib/types";
+import type { BoostSettings, Game, GamePatch } from "../lib/types";
 import CoverArt from "./CoverArt";
+import BoostToggles from "./optimizer/BoostToggles";
 import Modal from "./Modal";
 import StatPill from "./StatPill";
 
@@ -71,6 +72,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const selectGame = useStore((s) => s.selectGame);
   const setLaunching = useStore((s) => s.setLaunching);
   const resetCacheFlow = useStore((s) => s.resetCacheFlow);
+  const settings = useStore((s) => s.settings);
   const toast = useStore((s) => s.toast);
 
   const [name, setName] = useState(game.name);
@@ -80,6 +82,9 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [deleteCover, setDeleteCover] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [profile, setProfile] = useState<BoostSettings | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   // Escape must cancel the rename, not let the blur handler save it.
   const nameCancelled = useRef(false);
 
@@ -88,6 +93,26 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   useEffect(() => setName(game.name), [game.name]);
   useEffect(() => setDescription(game.description), [game.description]);
   useEffect(() => setArgs(game.args), [game.args]);
+
+  // Per-game boost profile (null = the global profile).
+  useEffect(() => {
+    let cancelled = false;
+    setProfileLoaded(false);
+    api
+      .getGameProfile(game.id)
+      .then((p) => {
+        if (!cancelled) {
+          setProfile(p);
+          setProfileLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setProfileLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [game.id]);
 
   const savePatch = async (patch: GamePatch) => {
     try {
@@ -192,6 +217,27 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
   const handleStop = async () => {
     try {
       await api.stopGame(game.id);
+    } catch (err) {
+      toast("error", errorMessage(err));
+    }
+  };
+
+  const saveProfile = async (boost: BoostSettings) => {
+    try {
+      await api.saveGameProfile(game.id, boost);
+      setProfile(boost);
+      toast("success", "Game profile saved");
+    } catch (err) {
+      toast("error", errorMessage(err));
+    }
+  };
+
+  const resetProfile = async () => {
+    try {
+      await api.clearGameProfile(game.id);
+      setProfile(null);
+      setProfileOpen(false);
+      toast("info", "Back to the global profile");
     } catch (err) {
       toast("error", errorMessage(err));
     }
@@ -403,6 +449,40 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             </button>
           </div>
         </div>
+
+        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/60">
+              Performance profile
+            </span>
+            <span className="chip">{profile ? "Custom" : "Global"}</span>
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-white/40">
+            {profile
+              ? "This game uses its own boost settings whenever it is launched from Redline."
+              : "This game uses the global boost profile."}
+          </p>
+          {profileLoaded && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-secondary h-7 px-3 py-0 text-[11px]"
+                onClick={() => setProfileOpen(true)}
+              >
+                {profile ? "Edit profile" : "Create custom profile"}
+              </button>
+              {profile && (
+                <button
+                  type="button"
+                  className="btn-ghost h-7 px-2 text-[11px]"
+                  onClick={() => void resetProfile()}
+                >
+                  Reset to global
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Footer actions */}
@@ -524,6 +604,33 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
           </Modal>
         )}
       </AnimatePresence>
+
+      <Modal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        title={`Boost profile - ${game.name}`}
+        wide
+      >
+        {settings ? (
+          <>
+            <BoostToggles
+              settings={{ ...settings, boost: profile ?? settings.boost }}
+              onSave={(next) => void saveProfile(next.boost)}
+            />
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setProfileOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-white/40">Settings are still loading.</p>
+        )}
+      </Modal>
     </motion.aside>
   );
 }
