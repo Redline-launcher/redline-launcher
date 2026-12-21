@@ -187,9 +187,12 @@ mod tests {
     }
 
     #[test]
-    fn high_performance_scheme_exists_with_name() {
-        assert!(power_scheme_exists(PLAN_HIGH_PERFORMANCE));
-        assert!(plan_friendly_name(PLAN_HIGH_PERFORMANCE).is_some());
+    fn high_performance_scheme_has_a_name_when_installed() {
+        // Users (or tools like Razer Cortex) can delete the scheme, so only
+        // check the name when it is present; the boost falls back otherwise.
+        if power_scheme_exists(PLAN_HIGH_PERFORMANCE) {
+            assert!(plan_friendly_name(PLAN_HIGH_PERFORMANCE).is_some());
+        }
     }
 
     #[test]

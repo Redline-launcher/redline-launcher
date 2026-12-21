@@ -38,6 +38,8 @@ pub struct SystemSample {
     pub net_tx_per_sec: u64,
     /// Filled when a temperature source is available.
     pub temperature_c: Option<f32>,
+    /// Human-readable source for `temperature_c` (e.g. "GPU").
+    pub temperature_source: Option<String>,
 }
 
 #[derive(Default)]
@@ -183,9 +185,10 @@ pub fn sample() -> SystemSample {
         guard.net = Some((rx, tx, now));
     }
 
-    // No dependable temperature sensor is exposed through the Win32 APIs used
-    // here, so the field stays empty and the UI says so.
-    s.temperature_c = None;
+    // Best-effort GPU temperature from the vendor driver; CPU package
+    // temperature needs a hardware-access driver, so it is not read here.
+    s.temperature_c = crate::win::temp::gpu_temperature();
+    s.temperature_source = s.temperature_c.map(|_| "GPU".to_string());
     s
 }
 

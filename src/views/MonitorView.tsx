@@ -262,7 +262,7 @@ export default function MonitorView() {
                 {Math.round(sample.temperature_c)}°
               </div>
               <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-dim">
-                CPU package
+                {sample.temperature_source ?? "Sensor"}
               </div>
             </div>
           ) : (
