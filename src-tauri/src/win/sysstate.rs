@@ -63,7 +63,8 @@ pub fn ensure_game_mode() -> Result<bool> {
     Ok(true)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum HagsMode {
     Enabled,
     Disabled,

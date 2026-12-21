@@ -7,6 +7,10 @@ use crate::db::sessions::{
     close_session, close_session_at_saved, open_session, open_sessions, resume_session,
     save_session,
 };
+use crate::events::{
+    GameExitedEvent, GameStartedEvent, GameTickEvent, EVT_GAME_EXITED, EVT_GAME_STARTED,
+    EVT_GAME_TICK,
+};
 use crate::launch::reconcile::{decide_reconciliation, ReconcileAction};
 use crate::launch::spawn::{self, SpawnedGame};
 use crate::state::AppState;
@@ -19,10 +23,6 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
-
-pub const EVT_GAME_STARTED: &str = "game:started";
-pub const EVT_GAME_TICK: &str = "game:tick";
-pub const EVT_GAME_EXITED: &str = "game:exited";
 
 const TICK_INTERVAL_SECS: u64 = 30;
 
@@ -130,15 +130,16 @@ fn game_exe_file_name(exe_path: &str) -> String {
 fn emit_started(app: &AppHandle, game_id: i64, pid: u32, boosted: bool) {
     let _ = app.emit(
         EVT_GAME_STARTED,
-        serde_json::json!({ "game_id": game_id, "pid": pid, "boosted": boosted }),
+        GameStartedEvent {
+            game_id,
+            pid,
+            boosted,
+        },
     );
 }
 
 fn emit_tick(app: &AppHandle, game_id: i64, seconds: i64) {
-    let _ = app.emit(
-        EVT_GAME_TICK,
-        serde_json::json!({ "game_id": game_id, "seconds": seconds }),
-    );
+    let _ = app.emit(EVT_GAME_TICK, GameTickEvent { game_id, seconds });
 }
 
 /// Final bookkeeping when a tracked game exits: close the session, add the
@@ -168,7 +169,10 @@ fn finish_tracking(
     }
     let _ = app.emit(
         EVT_GAME_EXITED,
-        serde_json::json!({ "game_id": game_id, "seconds": elapsed }),
+        GameExitedEvent {
+            game_id,
+            seconds: elapsed,
+        },
     );
 }
 

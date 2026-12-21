@@ -11,6 +11,9 @@ use crate::cache::env_roots;
 use crate::db::games::Game;
 use crate::db::settings::{BoostSettings, PowerTarget};
 use crate::db::Db;
+use crate::events::{
+    CachePhase, CacheProgressEvent, EVT_BOOST_STEP, EVT_CACHE_DONE, EVT_CACHE_PROGRESS,
+};
 use crate::helper::call_helper;
 use crate::helper::protocol::HelperOp;
 use crate::state::AppState;
@@ -20,10 +23,6 @@ use crate::win::{gpu, power, sysstate, topology};
 use serde::Serialize;
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter};
-
-pub const EVT_BOOST_STEP: &str = "boost:step";
-pub const EVT_CACHE_PROGRESS: &str = "cache:progress";
-pub const EVT_CACHE_DONE: &str = "cache:done";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -217,17 +216,17 @@ fn emit_cache_progress(
     files_done: usize,
     files_total: usize,
     bytes_done: u64,
-    phase: &str,
+    phase: CachePhase,
 ) {
     let _ = app.emit(
         EVT_CACHE_PROGRESS,
-        serde_json::json!({
-            "category": category,
-            "files_done": files_done,
-            "files_total": files_total,
-            "bytes_done": bytes_done,
-            "phase": phase,
-        }),
+        CacheProgressEvent {
+            category,
+            files_done,
+            files_total,
+            bytes_done,
+            phase,
+        },
     );
 }
 
@@ -584,7 +583,7 @@ fn step_cache_clean(
 
     for cat in CacheCategory::ALL {
         if toggles.enabled_for(cat) {
-            emit_cache_progress(app, cat, 0, 0, 0, "scan");
+            emit_cache_progress(app, cat, 0, 0, 0, CachePhase::Scan);
         }
     }
     let plan = crate::cache::scan::scan(&ctx, toggles);
@@ -594,7 +593,7 @@ fn step_cache_clean(
         .filter(|c| toggles.enabled_for(*c))
         .collect();
     let mut progress = |p: CacheProgress| {
-        emit_cache_progress(app, p.category, p.files_done, p.files_total, p.bytes_done, "clean");
+        emit_cache_progress(app, p.category, p.files_done, p.files_total, p.bytes_done, CachePhase::Clean);
     };
     let started_at = chrono::Utc::now().timestamp();
     let result = crate::cache::clean::clean(&plan, &ctx, &selected, started_at, &mut progress, &state.db);

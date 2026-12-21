@@ -10,6 +10,7 @@ pub mod client;
 pub mod protocol;
 pub mod server;
 
+use crate::events::{HelperStatusEvent, EVT_HELPER_STATUS};
 use crate::helper::client::{spawn_helper, HelperClient};
 use crate::helper::protocol::{HelperOp, HelperResponse};
 use crate::state::AppState;
@@ -51,7 +52,7 @@ fn random_token() -> String {
 }
 
 fn emit_status(app: &tauri::AppHandle, connected: bool) {
-    let _ = app.emit("helper:status", serde_json::json!({ "connected": connected }));
+    let _ = app.emit(EVT_HELPER_STATUS, HelperStatusEvent { connected });
 }
 
 fn lock_helper(state: &AppState) -> std::sync::MutexGuard<'_, Option<HelperClient>> {
@@ -139,7 +140,7 @@ mod tests {
 
     #[test]
     fn call_helper_without_helper_returns_none() {
-        let state = AppState::new();
+        let state = AppState::with_db(crate::db::Db::open_in_memory().unwrap());
         assert!(call_helper(&state, HelperOp::Ping, None).is_none());
     }
 }

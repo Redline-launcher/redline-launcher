@@ -1,29 +1,66 @@
 ﻿pub mod boost;
 pub mod cache;
+pub mod commands;
 pub mod db;
+pub mod events;
 pub mod helper;
 pub mod launch;
 pub mod library;
 pub mod state;
 pub mod win;
 
-#[tauri::command]
-fn ping() -> String {
-    "pong".into()
-}
+use state::AppState;
+use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![ping])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
-}
+        .setup(|app| {
+            app.manage(AppState::new().map_err(|e| -> Box<dyn std::error::Error> {
+                format!("{e:#}").into()
+            })?);
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn ping_returns_pong() {
-        assert_eq!(super::ping(), "pong");
-    }
+            let handle = app.handle().clone();
+            {
+                let state = handle.state::<AppState>();
+                // Restore a boost snapshot left behind by a hard kill before
+                // anything else looks at the machine state.
+                boost::pipeline::recover_on_startup(&handle, &state);
+            }
+            launch::tracker::resume_sessions_on_startup(&handle);
+            launch::tracker::start_poller(handle);
+
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::library::list_games,
+            commands::library::add_game,
+            commands::library::add_game_via_dialog,
+            commands::library::update_game,
+            commands::library::remove_game,
+            commands::library::set_cover_via_dialog,
+            commands::library::scan_steam,
+            commands::library::get_cover,
+            commands::launch::boost_and_launch,
+            commands::launch::launch_game,
+            commands::launch::stop_game,
+            commands::launch::running_games,
+            commands::launch::cancel_pending_launch,
+            commands::optimizer::get_settings,
+            commands::optimizer::save_settings,
+            commands::optimizer::get_system_report,
+            commands::optimizer::ensure_helper,
+            commands::optimizer::scan_caches,
+            commands::optimizer::clean_caches,
+            commands::optimizer::get_cache_history,
+            commands::optimizer::open_data_folder,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while running Redline")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                // Leaving the launcher must never leave the machine boosted.
+                boost::pipeline::restore_pending(app, &app.state::<AppState>());
+            }
+        });
 }
