@@ -187,6 +187,45 @@ pub fn scan_steam(app: AppHandle, state: State<AppState>) -> Result<ScanSummary,
     Ok(summary)
 }
 
+/// Lets the user pick a folder to watch for new game executables and saves it
+/// to `watched_folders` (the watcher is re-synced immediately).
+#[tauri::command]
+pub fn pick_watched_folder(
+    app: AppHandle,
+    state: State<AppState>,
+) -> Result<Option<String>, String> {
+    let Some(picked) = app
+        .dialog()
+        .file()
+        .set_title("Choose a folder to watch for new games")
+        .blocking_pick_folder()
+    else {
+        return Ok(None);
+    };
+    let dir = picked.into_path().map_err(|e| e.to_string())?;
+    let dir_string = dir.to_string_lossy().to_string();
+
+    let mut settings = state
+        .settings
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    let already = settings
+        .watched_folders
+        .iter()
+        .any(|f| f.eq_ignore_ascii_case(&dir_string));
+    if !already {
+        settings.watched_folders.push(dir_string.clone());
+        state
+            .db
+            .with_conn(|conn| crate::db::settings::save_settings(conn, &settings))
+            .map_err(|e| e.to_string())?;
+        *state.settings.lock().unwrap_or_else(|e| e.into_inner()) = settings;
+    }
+    crate::library::watcher::sync(&app, &state);
+    Ok(Some(dir_string))
+}
+
 #[tauri::command]
 pub fn get_cover(state: State<AppState>, id: i64) -> Option<String> {
     let cover = state

@@ -5,6 +5,7 @@ use crate::db::settings::{load_settings, Settings};
 use crate::db::Db;
 use crate::helper::client::HelperClient;
 use crate::launch::tracker::RunningRegistry;
+use crate::library::watcher::FolderWatcher;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
@@ -21,6 +22,8 @@ pub struct AppState {
     pub cache_plan: Mutex<Option<CachePlan>>,
     /// Set by `cancel_pending_launch` while a boosted launch is in flight.
     pub launch_cancel: AtomicBool,
+    /// Live folder watcher for newly appeared game executables.
+    pub watcher: Mutex<Option<FolderWatcher>>,
 }
 
 /// `%LOCALAPPDATA%\Redline` (created on first use).
@@ -50,6 +53,7 @@ impl AppState {
             helper: Mutex::new(None),
             cache_plan: Mutex::new(None),
             launch_cancel: AtomicBool::new(false),
+            watcher: Mutex::new(None),
         }
     }
 }
@@ -72,6 +76,7 @@ mod tests {
         assert!(state.helper.lock().unwrap().is_none());
         assert!(state.cache_plan.lock().unwrap().is_none());
         assert!(!state.launch_cancel.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(state.watcher.lock().unwrap().is_none());
     }
 
     #[test]

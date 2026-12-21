@@ -6,7 +6,9 @@ pub mod events;
 pub mod helper;
 pub mod launch;
 pub mod library;
+pub mod startup;
 pub mod state;
+pub mod tray;
 pub mod win;
 
 use state::AppState;
@@ -28,9 +30,29 @@ pub fn run() {
                 boost::pipeline::recover_on_startup(&handle, &state);
             }
             launch::tracker::resume_sessions_on_startup(&handle);
-            launch::tracker::start_poller(handle);
+            launch::tracker::start_poller(handle.clone());
+
+            tray::setup_tray(&handle)?;
+            {
+                let state = handle.state::<AppState>();
+                library::watcher::sync(&handle, &state);
+            }
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<AppState>();
+                let minimize = state
+                    .settings
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .minimize_to_tray;
+                if minimize {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::library::list_games,
@@ -41,6 +63,7 @@ pub fn run() {
             commands::library::set_cover_via_dialog,
             commands::library::scan_steam,
             commands::library::get_cover,
+            commands::library::pick_watched_folder,
             commands::launch::boost_and_launch,
             commands::launch::launch_game,
             commands::launch::stop_game,

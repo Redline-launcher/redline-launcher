@@ -135,12 +135,32 @@ pub fn get_settings(state: State<AppState>) -> Settings {
 }
 
 #[tauri::command]
-pub fn save_settings(state: State<AppState>, settings: Settings) -> Result<Settings, String> {
-    state
+pub fn save_settings(
+    app: AppHandle,
+    state: State<AppState>,
+    settings: Settings,
+) -> Result<Settings, String> {
+    let previous = lock_settings(&state);
+    let startup_changed = settings.startup_with_windows != previous.startup_with_windows;
+
+    // Apply the registry change first so a failure leaves nothing persisted.
+    if startup_changed {
+        crate::startup::apply(settings.startup_with_windows).map_err(|e| e.to_string())?;
+    }
+    if let Err(e) = state
         .db
         .with_conn(|conn| persist_settings(conn, &settings))
-        .map_err(|e| e.to_string())?;
+    {
+        if startup_changed {
+            let _ = crate::startup::apply(previous.startup_with_windows);
+        }
+        return Err(e.to_string());
+    }
     *state.settings.lock().unwrap_or_else(|e| e.into_inner()) = settings.clone();
+
+    if settings.watched_folders != previous.watched_folders {
+        crate::library::watcher::sync(&app, &state);
+    }
     Ok(settings)
 }
 

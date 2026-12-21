@@ -16,4 +16,5 @@ pub fn notify_library_changed(app: &AppHandle, reason: &str) {
             reason: reason.to_string(),
         },
     );
+    crate::tray::rebuild_tray(app);
 }
