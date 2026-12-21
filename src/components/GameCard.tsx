@@ -32,7 +32,6 @@ export default function GameCard({
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-black/40">
         <CoverArt game={game} />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
         <button
           type="button"
           aria-label={

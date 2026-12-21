@@ -6,18 +6,18 @@ interface CoverArtProps {
   className?: string;
 }
 
-// Every game shows the same Redline icon: the library is deliberately uniform,
-// so no per-game cover art is loaded or rendered.
+// Every game shows the same Redline icon, exactly as the app icon looks: the
+// library is deliberately uniform, so no per-game cover art is loaded.
 export default function CoverArt({ className = "" }: CoverArtProps) {
   return (
     <div
-      className={`flex h-full w-full items-center justify-center bg-[radial-gradient(ellipse_at_center,_rgba(124,92,255,0.22),_rgba(8,9,12,0.95)_70%)] ${className}`}
+      className={`flex h-full w-full items-center justify-center overflow-hidden bg-[#08090c] ${className}`}
     >
       <img
         src={redlineIcon}
         alt="Redline"
         draggable={false}
-        className="h-1/2 w-1/2 object-contain drop-shadow-[0_8px_24px_rgba(124,92,255,0.45)]"
+        className="h-full w-full object-contain"
       />
     </div>
   );
