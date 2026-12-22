@@ -1,12 +1,10 @@
 import {
-  Activity,
   ArrowDown,
   ArrowUp,
   Cpu,
   HardDrive,
   MemoryStick,
   Monitor,
-  Thermometer,
   Wifi,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -214,7 +212,7 @@ export default function MonitorView() {
         </MetricCard>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-3.5">
         <section className="rounded-[14px] border border-white/[0.07] bg-panel px-5 pb-4 pt-4">
           <div className="mb-2 flex items-center gap-2.5">
             <HardDrive size={13} className="text-[#ff5d5d]" />
@@ -245,36 +243,6 @@ export default function MonitorView() {
             })
           ) : (
             <p className="py-3 text-center text-[11.5px] text-white/30">Reading disks...</p>
-          )}
-        </section>
-
-        <section className="rounded-[14px] border border-white/[0.07] bg-panel px-5 pb-4 pt-4">
-          <div className="mb-2 flex items-center gap-2.5">
-            <Thermometer size={13} className="text-[#ff5d5d]" />
-            <h3 className="text-[13px] font-bold text-ink">Temperature</h3>
-            <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-dim">
-              Sensors
-            </span>
-          </div>
-          {sample?.temperature_c != null ? (
-            <div className="py-4 text-center">
-              <div className="text-[38px] font-extrabold leading-none tracking-[-0.04em]">
-                {Math.round(sample.temperature_c)}°
-              </div>
-              <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-dim">
-                {sample.temperature_source ?? "Sensor"}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-1.5 py-6 text-center">
-              <Activity size={20} className="text-white/20" />
-              <p className="text-[12px] text-white/40">No temperature sensor available</p>
-              <p className="max-w-[240px] text-[10.5px] leading-relaxed text-white/25">
-                Windows does not expose CPU or GPU temperatures through the
-                standard APIs Redline uses, so this reads nothing instead of
-                guessing.
-              </p>
-            </div>
           )}
         </section>
       </div>

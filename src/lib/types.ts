@@ -71,8 +71,6 @@ export interface SystemSample {
   disks: DiskSample[];
   net_rx_per_sec: number;
   net_tx_per_sec: number;
-  temperature_c: number | null;
-  temperature_source: string | null;
 }
 export type Layout = "grid" | "list";
 export type ToastKind = "info" | "success" | "error";

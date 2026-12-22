@@ -10,5 +10,4 @@ pub mod monitor;
 pub mod power;
 pub mod recycle;
 pub mod sysstate;
-pub mod temp;
 pub mod topology;

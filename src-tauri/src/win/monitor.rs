@@ -36,10 +36,6 @@ pub struct SystemSample {
     pub disks: Vec<DiskSample>,
     pub net_rx_per_sec: u64,
     pub net_tx_per_sec: u64,
-    /// Filled when a temperature source is available.
-    pub temperature_c: Option<f32>,
-    /// Human-readable source for `temperature_c` (e.g. "GPU").
-    pub temperature_source: Option<String>,
 }
 
 #[derive(Default)]
@@ -185,11 +181,6 @@ pub fn sample() -> SystemSample {
         guard.net = Some((rx, tx, now));
     }
 
-    // Best-effort temperature: vendor GPU library first, then the ACPI zone.
-    if let Some(temperature) = crate::win::temp::read() {
-        s.temperature_c = Some(temperature.celsius);
-        s.temperature_source = Some(temperature.source.to_string());
-    }
     s
 }
 

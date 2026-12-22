@@ -157,8 +157,6 @@ cache cleaning, Game Mode/HAGS checks - runs without elevation.
 - FPS, frame times and 1% lows are not captured: that needs a capture driver
   such as PresentMon. The Benchmark page measures CPU, memory and disk
   throughput instead.
-- CPU/GPU temperatures are not available through the standard Windows APIs, so
-  the monitor shows "No temperature sensor available" instead of a guess.
 - Automatic updates need a hosted update endpoint and are not enabled; install a
   new build from the NSIS installer.
 - Crash reports are written locally (`%LOCALAPPDATA%\\Redline`) and are never
