@@ -1,7 +1,7 @@
 //! Launch commands: plain launch, Boost & Launch, stop, running list, and
 //! cancelling a pending boosted launch.
 
-use crate::boost::pipeline::{apply_postlaunch, apply_prelaunch, restore_pending};
+use crate::boost::pipeline::{apply_postlaunch, apply_prelaunch, prelaunch_guard, restore_pending};
 use crate::db::games::{self, Game};
 use crate::db::sessions::open_session;
 use crate::db::settings::BoostSettings;
@@ -150,6 +150,37 @@ pub fn boost_and_launch_inner(
     tracker::track_launched(app.clone(), game.clone(), spawned, true, session_id);
     apply_postlaunch(app, state, &game, pid, &boost);
     Ok(())
+}
+
+/// Applies the boost profile to a game that was started outside Redline.
+/// Returns `None` when another Redline launch is in progress (the poller then
+/// skips this tick), `Some(boosted)` otherwise - `true` means a snapshot was
+/// taken and the game's exit must restore it.
+pub fn auto_boost_external(
+    app: &AppHandle,
+    state: &AppState,
+    game: &Game,
+) -> Option<bool> {
+    let _guard = state.boost_guard.try_lock().ok()?;
+    // Another boost (game or quick boost) is active: attach silently.
+    if prelaunch_guard(&state.db).is_err() {
+        return Some(false);
+    }
+    let mut boost = boost_settings(state, game.id);
+    // The game is already running: skip launch-only and pre-launch steps.
+    boost.cache_before_launch = false;
+    boost.process_priority = false;
+    boost.pcore_affinity = false;
+    if boost.power_plan || boost.ram_trim {
+        ensure_helper(app, state);
+    }
+    match apply_prelaunch(app, state, game, &boost) {
+        Ok(_) => Some(true),
+        Err(e) => {
+            eprintln!("[tracker] auto boost of {} failed: {e}", game.name);
+            Some(false)
+        }
+    }
 }
 
 /// Runs on the async runtime's blocking pool so the main thread stays free

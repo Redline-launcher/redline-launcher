@@ -252,8 +252,15 @@ fn session_elapsed_base(state: &AppState, session_id: i64) -> i64 {
 }
 
 /// Attaches to a game that Redline did not launch (e.g. started from Steam).
-/// Waits by polling the PID, never boosts and never restores.
-pub fn start_attached(app: AppHandle, game: Game, pid: u32, session_id: i64) {
+/// Waits by polling the PID; restores the boost snapshot on exit when the
+/// poller managed to boost it.
+pub fn start_attached(
+    app: AppHandle,
+    game: Game,
+    pid: u32,
+    session_id: i64,
+    boosted: bool,
+) {
     let game_id = game.id;
     let started = Instant::now();
     let expected = game_exe_file_name(&game.exe_path);
@@ -269,13 +276,13 @@ pub fn start_attached(app: AppHandle, game: Game, pid: u32, session_id: i64) {
                 pid,
                 started,
                 base_seconds,
-                boosted: false,
+                boosted,
                 attached: true,
                 stop: StopHandle::Attached(pid),
             },
         );
     }
-    emit_started(&app, game_id, pid, false);
+    emit_started(&app, game_id, pid, boosted);
 
     std::thread::spawn(move || {
         let mut last_ticked: u64 = 0;
@@ -299,7 +306,7 @@ pub fn start_attached(app: AppHandle, game: Game, pid: u32, session_id: i64) {
                 emit_tick(&app, game_id, elapsed);
             }
         }
-        finish_tracking(&app, game_id, session_id, started, base_seconds, false);
+        finish_tracking(&app, game_id, session_id, started, base_seconds, boosted);
     });
 }
 
@@ -338,10 +345,24 @@ pub fn start_poller(app: AppHandle) {
             if open_process(pid).is_err() {
                 continue;
             }
+            // Apply the game's boost profile now (no cache cleaning, the game
+            // is already running). Skip the tick while a launch is in flight.
+            let Some(boosted) =
+                crate::commands::launch::auto_boost_external(&app, &state, &game)
+            else {
+                continue;
+            };
             let now = chrono::Utc::now().timestamp();
             match state.db.with_conn(|conn| open_session(conn, game.id, now)) {
-                Ok(session_id) => start_attached(app.clone(), game, pid, session_id),
-                Err(e) => eprintln!("[tracker] could not open session for {}: {e:#}", game.name),
+                Ok(session_id) => {
+                    start_attached(app.clone(), game, pid, session_id, boosted)
+                }
+                Err(e) => {
+                    if boosted {
+                        restore_pending(&app, &state);
+                    }
+                    eprintln!("[tracker] could not open session for {}: {e:#}", game.name);
+                }
             }
         }
     });
@@ -388,7 +409,7 @@ pub fn resume_sessions_on_startup(app: &AppHandle) {
                     eprintln!("[tracker] could not resume session {}: {e:#}", decision.session_id);
                     continue;
                 }
-                start_attached(app.clone(), game, pid, decision.session_id);
+                start_attached(app.clone(), game, pid, decision.session_id, false);
             }
             ReconcileAction::CloseAtSaved => {
                 if let Err(e) = state
