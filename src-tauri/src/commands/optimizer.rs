@@ -390,9 +390,12 @@ pub fn get_power_plans() -> Vec<power::PowerPlan> {
 }
 
 /// One live CPU/RAM/GPU/disk/network sample for the monitor and overlay.
+/// Runs off the main thread: DXGI and disk enumeration must never block the UI.
 #[tauri::command]
-pub fn sample_system() -> crate::win::monitor::SystemSample {
-    crate::win::monitor::sample()
+pub async fn sample_system() -> Result<crate::win::monitor::SystemSample, String> {
+    tauri::async_runtime::spawn_blocking(crate::win::monitor::sample)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

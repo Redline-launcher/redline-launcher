@@ -13,7 +13,7 @@ import { formatBytes } from "../lib/format";
 import { useStore } from "../lib/store";
 import type { SystemSample } from "../lib/types";
 
-const POLL_MS = 1500;
+const POLL_MS = 1000;
 const HISTORY = 40;
 
 function Sparkline({ values }: { values: number[] }) {
@@ -182,11 +182,22 @@ export default function MonitorView() {
           value={sample?.gpu_name ?? "Detecting..."}
           sub={
             sample && sample.gpu_vram_total > 0
-              ? `${formatBytes(sample.gpu_vram_total)} VRAM`
-              : "No hardware adapter"
+              ? `${formatBytes(sample.gpu_vram_used)} of ${formatBytes(sample.gpu_vram_total)} VRAM`
+              : "Integrated / shared graphics"
           }
         >
-          <div className="h-12 rounded-md border border-white/[0.06] bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.03)_0_1px,transparent_1px_10px)]" />
+          {sample && sample.gpu_vram_total > 0 ? (
+            <div className="space-y-2">
+              <Bar ratio={sample.gpu_vram_used / sample.gpu_vram_total} />
+              <div className="numeric font-mono text-[8.5px] uppercase tracking-[0.08em] text-dim">
+                Video memory in use
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-12 items-center font-mono text-[8.5px] uppercase tracking-[0.08em] text-dim">
+              No dedicated video memory
+            </div>
+          )}
         </MetricCard>
 
         <MetricCard

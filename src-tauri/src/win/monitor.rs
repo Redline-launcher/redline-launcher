@@ -33,6 +33,8 @@ pub struct SystemSample {
     pub ram_used: u64,
     pub gpu_name: Option<String>,
     pub gpu_vram_total: u64,
+    /// Local video memory currently in use, when DXGI reports it.
+    pub gpu_vram_used: u64,
     pub disks: Vec<DiskSample>,
     pub net_rx_per_sec: u64,
     pub net_tx_per_sec: u64,
@@ -159,12 +161,12 @@ pub fn sample() -> SystemSample {
     s.ram_total = ram_total;
     s.ram_used = ram_used;
 
-    if let Some(adapter) = crate::win::gpu::enumerate_adapters()
-        .into_iter()
-        .find(|a| !a.is_software)
-    {
+    if let Some(adapter) = crate::win::gpu::primary_adapter() {
         s.gpu_name = Some(adapter.name);
         s.gpu_vram_total = adapter.dedicated_vram;
+    }
+    if let Some((used, _budget)) = crate::win::gpu::vram_usage() {
+        s.gpu_vram_used = used;
     }
 
     s.disks = disks();

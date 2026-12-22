@@ -68,6 +68,7 @@ export interface SystemSample {
   ram_used: number;
   gpu_name: string | null;
   gpu_vram_total: number;
+  gpu_vram_used: number;
   disks: DiskSample[];
   net_rx_per_sec: number;
   net_tx_per_sec: number;

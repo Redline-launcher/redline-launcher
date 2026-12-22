@@ -2,9 +2,13 @@
 
 use anyhow::{anyhow, Result};
 use serde::Serialize;
-use windows::core::{w, PCWSTR};
+use std::sync::OnceLock;
+use windows::core::{w, Interface, PCWSTR};
 use windows::Win32::Foundation::ERROR_SUCCESS;
-use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE};
+use windows::Win32::Graphics::Dxgi::{
+    CreateDXGIFactory1, IDXGIAdapter3, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE,
+    DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_QUERY_VIDEO_MEMORY_INFO,
+};
 use windows::Win32::System::Registry::{RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ};
 
 const GPU_PREFS_KEY: PCWSTR = w!("Software\\Microsoft\\DirectX\\UserGpuPreferences");
@@ -45,6 +49,32 @@ pub fn enumerate_adapters() -> Vec<AdapterInfo> {
         }
     }
     out
+}
+
+/// The first hardware adapter, cached: adapter enumeration is expensive and
+/// the hardware does not change while the app runs.
+pub fn primary_adapter() -> Option<AdapterInfo> {
+    static CACHE: OnceLock<Option<AdapterInfo>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| enumerate_adapters().into_iter().find(|a| !a.is_software))
+        .clone()
+}
+
+/// (used, budget) local video memory of the primary adapter, in bytes.
+pub fn vram_usage() -> Option<(u64, u64)> {
+    let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
+    let adapter = unsafe { factory.EnumAdapters1(0) }.ok()?;
+    let adapter3: IDXGIAdapter3 = adapter.cast().ok()?;
+    let mut info = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+    unsafe {
+        adapter3.QueryVideoMemoryInfo(
+            0,
+            DXGI_MEMORY_SEGMENT_GROUP_LOCAL,
+            &mut info,
+        )
+    }
+    .ok()?;
+    Some((info.CurrentUsage, info.Budget))
 }
 
 /// True when there are at least two hardware adapters (hybrid laptop).

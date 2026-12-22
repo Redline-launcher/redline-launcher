@@ -4,7 +4,7 @@ import { api } from "../lib/ipc";
 import { formatBytes } from "../lib/format";
 import type { SystemSample } from "../lib/types";
 
-const POLL_MS = 1500;
+const POLL_MS = 1000;
 
 // Undecorated windows have no resize frame, so the overlay provides its own
 // edge and corner handles.
