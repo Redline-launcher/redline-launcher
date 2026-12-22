@@ -272,11 +272,20 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
       className="fixed inset-y-0 right-0 z-50 flex w-[460px] max-w-full flex-col border-l border-line-2 bg-panel shadow-2xl shadow-black/70"
       aria-label={`${game.name} details`}
     >
-      {/* Cover banner */}
-      <div className="relative h-44 shrink-0 overflow-hidden border-b border-line">
-        <CoverArt game={game} />
-        <div className="absolute left-3 top-3">
-          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-dim">
+      {/* Cover banner: blurred art behind a framed icon */}
+      <div className="relative h-52 shrink-0 overflow-hidden border-b border-line">
+        <div className="absolute inset-0 scale-125 opacity-50 blur-2xl">
+          <CoverArt game={game} />
+        </div>
+        <div className="absolute inset-0 bg-[radial-gradient(90%_80%_at_50%_0%,rgba(255,93,93,0.18),transparent_65%)]" />
+        <div className="relative flex h-full items-center justify-center">
+          <div className="h-28 w-28 overflow-hidden rounded-[22px] border border-white/[0.18] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9),0_0_60px_-18px_rgba(255,93,93,0.55)]">
+            <CoverArt game={game} />
+          </div>
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel via-transparent to-transparent" />
+        <div className="absolute left-4 top-3">
+          <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/45">
             G-{String(game.id).padStart(3, "0")} / DETAIL
           </span>
         </div>
@@ -284,7 +293,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
           type="button"
           aria-label="Close details"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded-md border border-line bg-[#0c0d10] p-1.5 text-muted transition hover:border-line-2 hover:text-ink"
+          className="absolute right-3 top-3 rounded-md border border-line bg-[#0c0d10]/80 p-1.5 text-muted transition hover:border-line-2 hover:text-ink"
         >
           <X size={14} />
         </button>
@@ -519,7 +528,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
 
         <button
           type="button"
-          className="btn-primary w-full py-2.5"
+          className="btn-primary h-12 w-full rounded-xl text-[13px] shadow-[0_16px_34px_-14px_rgba(255,93,93,0.75)]"
           onClick={() => void handleBoostAndLaunch()}
           disabled={isRunning || busy}
         >
