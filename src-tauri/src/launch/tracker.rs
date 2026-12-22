@@ -209,6 +209,10 @@ pub fn track_launched(
     }
     emit_started(&app, game_id, pid, boosted);
 
+    // Automatic FPS capture; silently does nothing when PresentMon lacks the
+    // privileges it needs.
+    crate::launch::fps_capture::start_capture(app.clone(), game_id, game.name.clone(), pid);
+
     std::thread::spawn(move || {
         let mut last_ticked: u64 = 0;
         loop {
