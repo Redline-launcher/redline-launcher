@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, I
 /// Converts 32-bit BGRA pixels (top-down) to RGBA.
 fn bgra_to_rgba(bgra: &[u8]) -> Vec<u8> {
     let mut rgba = Vec::with_capacity(bgra.len());
-    for px in bgra.chunks_exact(4) {
+    for px in bgra.as_chunks::<4>().0 {
         rgba.extend_from_slice(&[px[2], px[1], px[0], px[3]]);
     }
     rgba
@@ -97,8 +97,8 @@ fn icon_to_rgba(hicon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option
         }
 
         // Icons without an alpha channel come back fully transparent; show them.
-        if buf.chunks_exact(4).all(|px| px[3] == 0) {
-            for px in buf.chunks_exact_mut(4) {
+        if buf.as_chunks::<4>().0.iter().all(|px| px[3] == 0) {
+            for px in buf.as_chunks_mut::<4>().0 {
                 px[3] = 255;
             }
         }

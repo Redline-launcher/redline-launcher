@@ -48,7 +48,7 @@ impl AppState {
 
     /// Builds state around an existing database (in-memory in tests).
     pub fn with_db(db: Db) -> Self {
-        let settings = db.with_conn(|conn| load_settings(conn)).unwrap_or_default();
+        let settings = db.with_conn(load_settings).unwrap_or_default();
         Self {
             db,
             settings: Mutex::new(settings),

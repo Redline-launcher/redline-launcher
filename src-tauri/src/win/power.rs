@@ -117,7 +117,7 @@ pub fn list_plans() -> Vec<PowerPlan> {
 
 pub fn power_scheme_exists(guid: &str) -> bool {
     match parse_guid(guid) {
-        Some(g) => scheme_guids().iter().any(|s| *s == g),
+        Some(g) => scheme_guids().contains(&g),
         None => false,
     }
 }
@@ -138,7 +138,7 @@ pub fn plan_friendly_name(guid: &str) -> Option<String> {
         return None;
     }
     let units: Vec<u16> = buf[..size as usize]
-        .chunks_exact(2)
+        .as_chunks::<2>().0.iter()
         .map(|c| u16::from_le_bytes([c[0], c[1]]))
         .collect();
     let s = String::from_utf16_lossy(&units);

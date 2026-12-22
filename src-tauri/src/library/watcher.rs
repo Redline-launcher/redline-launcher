@@ -66,7 +66,7 @@ pub fn handle_new_path(db: &Db, path: &Path) -> anyhow::Result<Option<Game>> {
     if !is_candidate_exe(path) || !path.is_file() {
         return Ok(None);
     }
-    let games = db.with_conn(|conn| list_games(conn))?;
+    let games = db.with_conn(list_games)?;
     for game in &games {
         if let Some(dir) = game
             .install_dir

@@ -326,7 +326,7 @@ pub fn start_poller(app: AppHandle) {
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(2));
         let state = app.state::<AppState>();
-        let games = match state.db.with_conn(|conn| list_games(conn)) {
+        let games = match state.db.with_conn(list_games) {
             Ok(games) => games,
             Err(_) => continue,
         };
@@ -372,7 +372,7 @@ pub fn start_poller(app: AppHandle) {
 /// games that are still running, close the rest at their last saved point.
 pub fn resume_sessions_on_startup(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let open = match state.db.with_conn(|conn| open_sessions(conn)) {
+    let open = match state.db.with_conn(open_sessions) {
         Ok(open) => open,
         Err(e) => {
             eprintln!("[tracker] could not read open sessions: {e:#}");
@@ -382,7 +382,7 @@ pub fn resume_sessions_on_startup(app: &AppHandle) {
     if open.is_empty() {
         return;
     }
-    let games = state.db.with_conn(|conn| list_games(conn)).unwrap_or_default();
+    let games = state.db.with_conn(list_games).unwrap_or_default();
     let procs = snapshot_processes();
     let decisions = decide_reconciliation(&open, &games, &procs);
     let now = chrono::Utc::now().timestamp();

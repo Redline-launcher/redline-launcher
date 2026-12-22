@@ -101,7 +101,7 @@ mod tests {
         let db2 = Db::open_in_memory().unwrap();
         let ignored = import_steam_games(&db2, &games, &["20".into()]).unwrap();
         assert_eq!(ignored, ScanSummary { found: 2, added: 1, updated: 0, skipped: 1 });
-        assert_eq!(db2.with_conn(|c| crate::db::games::list_games(c)).unwrap().len(), 1);
+        assert_eq!(db2.with_conn(crate::db::games::list_games).unwrap().len(), 1);
 
         // Pre-existing manual row with the same exe keeps user-owned fields.
         let db3 = Db::open_in_memory().unwrap();

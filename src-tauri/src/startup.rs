@@ -116,7 +116,7 @@ fn read_values(hive: HKEY, subkey: &str) -> Vec<(String, String)> {
         }
         if ty == REG_SZ.0 || ty == REG_EXPAND_SZ.0 {
             let units: Vec<u16> = data[..data_len as usize]
-                .chunks_exact(2)
+                .as_chunks::<2>().0.iter()
                 .map(|c| u16::from_le_bytes([c[0], c[1]]))
                 .collect();
             let value = String::from_utf16_lossy(&units)

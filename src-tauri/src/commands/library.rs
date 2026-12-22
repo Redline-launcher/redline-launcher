@@ -33,7 +33,7 @@ fn is_managed_cover(path: &Path) -> bool {
 pub fn list_games(state: State<AppState>) -> Result<Vec<Game>, String> {
     state
         .db
-        .with_conn(|conn| games::list_games(conn))
+        .with_conn(games::list_games)
         .map_err(|e| e.to_string())
 }
 

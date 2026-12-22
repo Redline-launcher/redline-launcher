@@ -222,7 +222,7 @@ mod tests {
 
         add_session(&db, a, now - 2 * DAY, 1800); // this week
         add_session(&db, a, now - 9 * DAY, 600); // previous week
-        add_session(&db, b, now - 1 * DAY, 300);
+        add_session(&db, b, now - DAY, 300);
         add_session(&db, b, now - 20 * DAY, 120); // outside both windows
 
         let stats = db.with_conn(|conn| compute_stats(conn, now)).unwrap();

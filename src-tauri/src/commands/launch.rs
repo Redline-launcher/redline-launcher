@@ -98,7 +98,7 @@ pub fn boost_and_launch_inner(
     // over from it: restore its snapshot first instead of refusing the launch.
     let quick_boost_active = state
         .db
-        .with_conn(|conn| crate::boost::snapshot::load_active(conn))
+        .with_conn(crate::boost::snapshot::load_active)
         .ok()
         .flatten()
         .is_some_and(|snapshot| snapshot.game_id == 0);
@@ -115,9 +115,7 @@ pub fn boost_and_launch_inner(
 
     // Check the guard before taking the snapshot: a failure here means another
     // boost is active, so its snapshot must NOT be restored by this call.
-    if let Err(e) = crate::boost::pipeline::prelaunch_guard(&state.db) {
-        return Err(e);
-    }
+    crate::boost::pipeline::prelaunch_guard(&state.db)?;
     if let Err(e) = apply_prelaunch(app, state, &game, &boost) {
         restore_pending(app, state);
         return Err(e.to_string());

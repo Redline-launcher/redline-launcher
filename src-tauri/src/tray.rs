@@ -95,7 +95,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let state = app.state::<AppState>();
     let games = state
         .db
-        .with_conn(|conn| list_games(conn))
+        .with_conn(list_games)
         .unwrap_or_default();
     let enabled = state
         .settings
@@ -136,7 +136,7 @@ pub fn rebuild_tray(app: &AppHandle) {
     let state = app.state::<AppState>();
     let games = state
         .db
-        .with_conn(|conn| list_games(conn))
+        .with_conn(list_games)
         .unwrap_or_default();
     let enabled = state
         .settings

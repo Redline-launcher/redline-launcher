@@ -246,7 +246,7 @@ mod tests {
     #[test]
     fn default_capacity_limit_matches_windows_defaults() {
         const GB: u64 = 1024 * 1024 * 1024;
-        assert_eq!(default_capacity_limit(20 * GB), 1 * GB); // 5%
+        assert_eq!(default_capacity_limit(20 * GB), GB); // 5%
         assert_eq!(default_capacity_limit(40 * GB), 2 * GB); // 5%
         assert_eq!(default_capacity_limit(60 * GB), 6 * GB); // 10%
         assert_eq!(default_capacity_limit(200 * GB), 10 * GB); // capped at 10 GB

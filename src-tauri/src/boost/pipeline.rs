@@ -123,7 +123,7 @@ fn emit_restore_report(app: &AppHandle, game_id: i64, report: &RestoreReport) {
 /// Restores the active snapshot (if any) and clears it. Called when a boosted
 /// game exits, when the launcher exits, and when "Quit" is chosen from the tray.
 pub fn restore_pending(app: &AppHandle, state: &AppState) {
-    let snapshot = match state.db.with_conn(|conn| load_active(conn)) {
+    let snapshot = match state.db.with_conn(load_active) {
         Ok(Some(snapshot)) => snapshot,
         Ok(None) => return,
         Err(e) => {
@@ -132,7 +132,7 @@ pub fn restore_pending(app: &AppHandle, state: &AppState) {
         }
     };
     let report = apply_restore(&snapshot, &LiveRestoreEnv { state });
-    if let Err(e) = state.db.with_conn(|conn| clear_active(conn)) {
+    if let Err(e) = state.db.with_conn(clear_active) {
         eprintln!("[boost] could not clear the boost snapshot: {e:#}");
     }
     // A failed helper restore is surfaced as a Warning step (the UI toasts it).
@@ -142,7 +142,7 @@ pub fn restore_pending(app: &AppHandle, state: &AppState) {
 /// Startup recovery: if `boost.active` survived a hard kill, restore from the
 /// snapshot and clear it. Emits a `Restore` step only when a snapshot existed.
 pub fn recover_on_startup(app: &AppHandle, state: &AppState) {
-    let game_id = match state.db.with_conn(|conn| load_active(conn)) {
+    let game_id = match state.db.with_conn(load_active) {
         Ok(Some(snapshot)) => snapshot.game_id,
         Ok(None) => return,
         Err(e) => {
@@ -169,7 +169,7 @@ pub fn recover_on_startup(app: &AppHandle, state: &AppState) {
 /// Pure DB check: refuses a new boost while another one is still active.
 pub fn prelaunch_guard(db: &Db) -> Result<(), String> {
     let active = db
-        .with_conn(|conn| load_active(conn))
+        .with_conn(load_active)
         .map_err(|e| e.to_string())?;
     if let Some(snapshot) = active {
         if snapshot.game_id == 0 {

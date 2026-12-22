@@ -91,7 +91,7 @@ pub fn throttle_targets(
                 return false;
             }
             let name = p.name.to_ascii_lowercase();
-            names.iter().any(|n| *n == name) || extras.iter().any(|n| *n == name)
+            names.iter().any(|n| *n == name) || extras.contains(&name)
         })
         .cloned()
         .collect()

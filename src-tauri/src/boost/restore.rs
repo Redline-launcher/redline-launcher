@@ -53,12 +53,12 @@ pub fn apply_restore(snapshot: &BoostSnapshot, env: &dyn RestoreEnv) -> RestoreR
 /// Loads `boost.active`, applies the restore, clears the snapshot, and
 /// returns the report. `Ok(None)` when there was no snapshot.
 pub fn recover_with(db: &Db, env: &dyn RestoreEnv) -> anyhow::Result<Option<RestoreReport>> {
-    let snapshot = db.with_conn(|conn| load_active(conn))?;
+    let snapshot = db.with_conn(load_active)?;
     let Some(snapshot) = snapshot else {
         return Ok(None);
     };
     let report = apply_restore(&snapshot, env);
-    db.with_conn(|conn| clear_active(conn))?;
+    db.with_conn(clear_active)?;
     Ok(Some(report))
 }
 
@@ -240,7 +240,7 @@ mod tests {
         assert_eq!(second, None);
         assert_eq!(env.priority_calls.borrow().len(), 1);
         let active = db
-            .with_conn(|conn| crate::boost::snapshot::load_active(conn))
+            .with_conn(crate::boost::snapshot::load_active)
             .unwrap();
         assert_eq!(active, None);
     }
