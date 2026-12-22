@@ -14,7 +14,7 @@ import CoverArt from "../components/CoverArt";
 import EmptyState from "../components/EmptyState";
 import GameCard from "../components/GameCard";
 import { api } from "../lib/ipc";
-import { formatBytes, formatDuration } from "../lib/format";
+import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import { selectGames } from "../lib/select";
 import { useStore } from "../lib/store";
 import type { Game } from "../lib/types";
@@ -23,6 +23,15 @@ function errorMessage(err: unknown): string {
   if (typeof err === "string") return err;
   if (err instanceof Error) return err.message;
   return String(err);
+}
+
+function StatChip({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-1 font-mono text-[8.5px] uppercase tracking-[0.1em]">
+      <span className="text-white/25">{label}</span>
+      <span className="text-white/70">{value}</span>
+    </span>
+  );
 }
 
 interface LibraryViewProps {
@@ -54,6 +63,9 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
   const featured = result.find((g) => running[g.id]) ?? result[0] ?? null;
   const featuredRunning = featured ? running[featured.id] : undefined;
   const featuredLaunching = featured ? launching === featured.id : false;
+  // The featured game is the hero; keep it out of the grid so it appears once.
+  const others = featured ? result.filter((g) => g.id !== featured.id) : result;
+  const favoritesCount = games.filter((g) => g.favorite).length;
 
   const handleAdd = async () => {
     setAdding(true);
@@ -207,57 +219,128 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
       ) : (
         <>
           {featured && (
-            <section className="relative flex min-h-[250px] items-center gap-7 overflow-hidden rounded-2xl border border-white/[0.07] bg-[radial-gradient(80%_130%_at_88%_10%,rgba(255,93,93,0.26),transparent_62%),linear-gradient(120deg,#1a1420,#0b0d12_70%)] px-9 py-7">
-              <div className="relative h-[168px] w-[168px] shrink-0 overflow-hidden rounded-[22px] border border-white/[0.14] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8),0_0_70px_-18px_rgba(255,93,93,0.45)]">
-                <CoverArt game={featured} />
+            <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0c0e14]">
+              {/* Backdrop: soft brand glow + fine grid, no flat gradient card */}
+              <div className="pointer-events-none absolute inset-0">
+                <div className="absolute -right-20 -top-32 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(255,93,93,0.5),transparent_65%)] opacity-30 blur-3xl" />
+                <div className="absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] [background-size:32px_32px]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0c0e14] via-[#0c0e14]/65 to-transparent" />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#ff5d5d]">
-                  {featuredRunning ? "Now playing" : "Continue playing"}
+
+              <div className="relative flex items-center gap-8 px-8 py-7">
+                <div className="relative h-[196px] w-[196px] shrink-0 overflow-hidden rounded-[26px] border border-white/[0.16] shadow-[0_40px_70px_-30px_rgba(0,0,0,0.9),0_0_70px_-20px_rgba(255,93,93,0.5)]">
+                  <CoverArt game={featured} />
+                  <span className="numeric absolute left-3 top-3 rounded-sm bg-black/40 px-1 py-0.5 font-mono text-[8px] uppercase tracking-[0.16em] text-white/55">
+                    {String(featured.id).padStart(2, "0")}
+                  </span>
                 </div>
-                <h2 className="mt-2 truncate text-[38px] font-extrabold leading-none tracking-[-0.025em] text-ink">
-                  {featured.name}
-                </h2>
-                <div className="numeric mt-3 flex flex-wrap items-center gap-2.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/50">
-                  <span>{formatDuration(featured.playtime_seconds)} played</span>
-                  <i className="h-[3px] w-[3px] rounded-full bg-white/25" />
-                  <span>{formatBytes(featured.install_size)}</span>
-                  <i className="h-[3px] w-[3px] rounded-full bg-white/25" />
-                  <span>{featured.source === "steam" ? "Steam" : "Local"}</span>
-                </div>
-                <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                  {featuredRunning ? (
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2.5 font-mono text-[9px] uppercase tracking-[0.18em] text-[#ff5d5d]">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        featuredRunning
+                          ? "bg-signal shadow-[0_0_8px_rgba(92,242,161,0.8)]"
+                          : "bg-[#ff5d5d] shadow-[0_0_8px_rgba(255,93,93,0.8)]"
+                      }`}
+                    />
+                    {featuredRunning ? "Now playing" : "Continue playing"}
+                  </div>
+
+                  <h2 className="mt-2.5 truncate text-[clamp(30px,4vw,46px)] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">
+                    {featured.name}
+                  </h2>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                    <StatChip
+                      label="Playtime"
+                      value={formatDuration(featured.playtime_seconds)}
+                    />
+                    <StatChip label="Size" value={formatBytes(featured.install_size)} />
+                    <StatChip
+                      label="Source"
+                      value={featured.source === "steam" ? "Steam" : "Local"}
+                    />
+                    <StatChip
+                      label="Last played"
+                      value={formatRelative(featured.last_played)}
+                    />
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                    {featuredRunning ? (
+                      <button
+                        type="button"
+                        className="inline-flex h-11 items-center gap-2 rounded-xl border border-transparent bg-[#ff5d5d] px-7 text-[13px] font-extrabold text-[#1c0808] transition hover:bg-[#ff7373]"
+                        onClick={() => void handleStop(featured)}
+                      >
+                        <Square size={12} />
+                        Stop
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="inline-flex h-11 items-center gap-2 rounded-xl border border-transparent bg-[#ff5d5d] px-7 text-[13px] font-extrabold text-[#1c0808] shadow-[0_14px_30px_-12px_rgba(255,93,93,0.75)] transition hover:-translate-y-px hover:bg-[#ff7373] disabled:opacity-40"
+                        onClick={() => void handleBoost(featured)}
+                        disabled={launching !== null}
+                      >
+                        {featuredLaunching ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <span className="text-[11px]">▶</span>
+                        )}
+                        Play
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="inline-flex h-[38px] items-center gap-2 rounded-lg border border-transparent bg-[#ff5d5d] px-5 text-[12.5px] font-bold text-[#1c0808] transition hover:bg-[#ff7373]"
-                      onClick={() => void handleStop(featured)}
+                      className="inline-flex h-11 items-center rounded-xl border border-white/[0.14] bg-white/[0.05] px-6 text-[13px] font-bold text-ink transition hover:bg-white/[0.1]"
+                      onClick={() => selectGame(featured.id)}
                     >
-                      <Square size={12} />
-                      Stop
+                      Details
                     </button>
-                  ) : (
                     <button
                       type="button"
-                      className="inline-flex h-[38px] items-center gap-2 rounded-lg border border-transparent bg-[#ff5d5d] px-5 text-[12.5px] font-bold text-[#1c0808] shadow-[0_12px_26px_-12px_rgba(255,93,93,0.7)] transition hover:-translate-y-px hover:bg-[#ff7373] disabled:opacity-40"
-                      onClick={() => void handleBoost(featured)}
-                      disabled={launching !== null}
+                      aria-label={
+                        featured.favorite
+                          ? `Remove ${featured.name} from favorites`
+                          : `Add ${featured.name} to favorites`
+                      }
+                      aria-pressed={featured.favorite}
+                      onClick={() => void toggleFavorite(featured)}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.03] transition hover:bg-white/[0.08] ${
+                        featured.favorite ? "text-[#ff5d5d]" : "text-white/35"
+                      }`}
                     >
-                      {featuredLaunching ? (
-                        <Loader2 size={13} className="animate-spin" />
-                      ) : (
-                        <span className="text-[10px]">▶</span>
-                      )}
-                      Play
+                      <Star size={15} className={featured.favorite ? "fill-current" : ""} />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="inline-flex h-[38px] items-center rounded-lg border border-white/[0.14] bg-white/[0.05] px-5 text-[12.5px] font-bold text-ink transition hover:bg-white/[0.1]"
-                    onClick={() => selectGame(featured.id)}
-                  >
-                    Details
-                  </button>
+                  </div>
                 </div>
+
+                <div className="hidden w-36 shrink-0 flex-col justify-center gap-5 self-stretch border-l border-white/[0.06] pl-6 xl:flex">
+                  {[
+                    ["Library", String(games.length).padStart(2, "0")],
+                    ["Total time", formatDuration(totalSeconds)],
+                    ["Favorites", String(favoritesCount).padStart(2, "0")],
+                  ].map(([label, value]) => (
+                    <div key={label} className="text-right">
+                      <div className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/30">
+                        {label}
+                      </div>
+                      <div className="numeric mt-1 text-[20px] font-extrabold leading-none tracking-[-0.03em] text-ink">
+                        {value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative flex items-center gap-4 border-t border-white/[0.06] px-8 py-2.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-white/30">
+                <span>G-{String(featured.id).padStart(3, "0")}</span>
+                <span className="min-w-0 flex-1 truncate normal-case tracking-normal" title={featured.exe_path}>
+                  {featured.exe_path}
+                </span>
+                <span>{featured.favorite ? "Favorite" : "Not favorite"}</span>
               </div>
             </section>
           )}
@@ -279,10 +362,10 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
               />
             )
           ) : (
-            <>
-              <Shelf title="All games" tag={String(result.length).padStart(2, "0")}>
+            others.length > 0 && (
+              <Shelf title="All games" tag={String(others.length).padStart(2, "0")}>
                 <AnimatePresence mode="popLayout">
-                  {result.map((game) => (
+                  {others.map((game) => (
                     <GameCard
                       key={game.id}
                       game={game}
@@ -293,7 +376,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
                   ))}
                 </AnimatePresence>
               </Shelf>
-            </>
+            )
           )}
         </>
       )}
