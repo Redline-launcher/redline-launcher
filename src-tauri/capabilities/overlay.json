@@ -1,0 +1,10 @@
+{
+  "identifier": "overlay",
+  "description": "Capabilities for the compact monitor overlay window",
+  "windows": ["overlay"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging"
+  ]
+}

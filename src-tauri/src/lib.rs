@@ -36,13 +36,16 @@ fn install_crash_log() {
 
 pub fn run() {
     install_crash_log();
+    // Managed before any window loads: webviews created from the config can
+    // invoke commands before `setup` runs, which used to race with
+    // `app.manage` and produce "state not managed" errors.
+    let state = AppState::new()
+        .unwrap_or_else(|e| panic!("could not open the Redline database: {e:#}"));
+
     tauri::Builder::default()
+        .manage(state)
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            app.manage(AppState::new().map_err(|e| -> Box<dyn std::error::Error> {
-                format!("{e:#}").into()
-            })?);
-
             let handle = app.handle().clone();
             {
                 let state = handle.state::<AppState>();
