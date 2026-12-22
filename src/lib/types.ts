@@ -56,6 +56,17 @@ export interface BenchRecord extends BenchMetrics {
   label: string;
 }
 
+export interface FpsRecord {
+  id: number;
+  game_id: number;
+  game_name: string;
+  at: number;
+  min_fps: number;
+  max_fps: number;
+  avg_fps: number;
+  note: string;
+}
+
 export interface DiskSample {
   mount: string;
   total: number;

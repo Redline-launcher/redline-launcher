@@ -500,6 +500,48 @@ pub async fn run_benchmark(
 }
 
 #[tauri::command]
+pub fn add_fps_record(
+    state: State<AppState>,
+    game_id: i64,
+    min_fps: f64,
+    max_fps: f64,
+    avg_fps: f64,
+    note: String,
+) -> Result<crate::db::fps::FpsRecord, String> {
+    if !(0.0..=1000.0).contains(&min_fps)
+        || !(0.0..=1000.0).contains(&avg_fps)
+        || !(0.0..=1000.0).contains(&max_fps)
+        || !(min_fps <= avg_fps && avg_fps <= max_fps)
+    {
+        return Err("FPS values must satisfy 0 <= lowest <= average <= highest".into());
+    }
+    let at = chrono::Utc::now().timestamp();
+    state
+        .db
+        .with_conn(|conn| crate::db::fps::add(conn, game_id, at, min_fps, max_fps, avg_fps, &note))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn list_fps_records(
+    state: State<AppState>,
+    game_id: Option<i64>,
+) -> Result<Vec<crate::db::fps::FpsRecord>, String> {
+    state
+        .db
+        .with_conn(|conn| crate::db::fps::list(conn, game_id))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn delete_fps_record(state: State<AppState>, id: i64) -> Result<(), String> {
+    state
+        .db
+        .with_conn(|conn| crate::db::fps::delete(conn, id))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn list_benchmarks(
     state: State<AppState>,
 ) -> Result<Vec<crate::db::benchmarks::BenchRecord>, String> {

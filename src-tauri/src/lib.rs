@@ -117,6 +117,9 @@ pub fn run() {
             commands::optimizer::run_benchmark,
             commands::optimizer::list_benchmarks,
             commands::optimizer::delete_benchmark,
+            commands::optimizer::add_fps_record,
+            commands::optimizer::list_fps_records,
+            commands::optimizer::delete_fps_record,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Redline")

@@ -3,6 +3,7 @@
 
 pub mod benchmarks;
 pub mod cache_runs;
+pub mod fps;
 pub mod games;
 pub mod history;
 pub mod profiles;
@@ -102,6 +103,21 @@ PRAGMA user_version = 4;
 COMMIT;
 "#;
 
+const SCHEMA_V5: &str = r#"
+BEGIN;
+CREATE TABLE IF NOT EXISTS fps_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL,
+    min_fps REAL NOT NULL,
+    max_fps REAL NOT NULL,
+    avg_fps REAL NOT NULL,
+    note TEXT NOT NULL DEFAULT ''
+);
+PRAGMA user_version = 5;
+COMMIT;
+"#;
+
 fn migrate(conn: &Connection) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")?;
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -120,6 +136,10 @@ fn migrate(conn: &Connection) -> Result<()> {
     if version < 4 {
         conn.execute_batch(SCHEMA_V4)
             .context("applying schema v4")?;
+    }
+    if version < 5 {
+        conn.execute_batch(SCHEMA_V5)
+            .context("applying schema v5")?;
     }
     Ok(())
 }
@@ -169,7 +189,7 @@ mod tests {
         let db = Db::open_in_memory().unwrap();
         db.with_conn(|conn| {
             let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-            assert_eq!(v, 4);
+            assert_eq!(v, 5);
             for table in [
                 "games",
                 "sessions",
@@ -178,6 +198,7 @@ mod tests {
                 "history",
                 "game_profiles",
                 "benchmarks",
+                "fps_records",
             ] {
                 let n: i64 = conn.query_row(
                     "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",

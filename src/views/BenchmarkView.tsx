@@ -1,5 +1,6 @@
 import { Gauge, Loader2, Play, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import FpsChart from "../components/FpsChart";
 import { api } from "../lib/ipc";
 import { formatRelative } from "../lib/format";
 import { useStore } from "../lib/store";
@@ -241,10 +242,13 @@ export default function BenchmarkView() {
         )}
       </section>
 
+      <FpsChart />
+
       <p className="px-1 text-[10px] leading-relaxed text-white/25">
-        This measures CPU throughput, memory copy speed and disk throughput. FPS,
-        frame times and 1% lows are not included: capturing a game's frames needs
-        a separate capture driver, which Redline does not ship.
+        The benchmark measures CPU throughput, memory copy speed and disk
+        throughput. The FPS chart is a logbook: enter the lowest, average and
+        highest FPS after a session. Automatic frame capture needs a separate
+        capture driver (for example PresentMon), which Redline does not ship.
       </p>
     </div>
   );

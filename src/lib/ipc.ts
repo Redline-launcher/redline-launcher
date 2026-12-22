@@ -12,6 +12,7 @@ import type {
   CachePlan,
   CacheResult,
   CacheRun,
+  FpsRecord,
   Game,
   GamePatch,
   HistoryEntry,
@@ -87,6 +88,23 @@ export const api = {
   runBenchmark: (label: string) => invoke<BenchRecord>("run_benchmark", { label }),
   listBenchmarks: () => invoke<BenchRecord[]>("list_benchmarks"),
   deleteBenchmark: (id: number) => invoke<void>("delete_benchmark", { id }),
+  addFpsRecord: (
+    gameId: number,
+    minFps: number,
+    maxFps: number,
+    avgFps: number,
+    note: string
+  ) =>
+    invoke<FpsRecord>("add_fps_record", {
+      gameId,
+      minFps,
+      maxFps,
+      avgFps,
+      note,
+    }),
+  listFpsRecords: (gameId: number | null) =>
+    invoke<FpsRecord[]>("list_fps_records", { gameId }),
+  deleteFpsRecord: (id: number) => invoke<void>("delete_fps_record", { id }),
   listStartupApps: () => invoke<StartupApp[]>("list_startup_apps"),
   setStartupApp: (name: string, enabled: boolean) =>
     invoke<void>("set_startup_app", { name, enabled }),
