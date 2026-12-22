@@ -148,28 +148,109 @@ fn query_acpi() -> Option<f32> {
     .flatten()
 }
 
-/// ACPI queries are slow, so the value is reused for a few seconds.
-fn cpu_temperature() -> Option<f32> {
-    static CACHE: OnceLock<Mutex<Option<(Instant, Option<f32>)>>> = OnceLock::new();
+/// Slow queries are cached for a few seconds.
+fn cached(
+    slot: &'static OnceLock<Mutex<Option<(Instant, Option<f32>)>>>,
+    read: impl FnOnce() -> Option<f32>,
+) -> Option<f32> {
     const TTL: Duration = Duration::from_secs(5);
-    let cache = CACHE.get_or_init(|| Mutex::new(None));
+    let cache = slot.get_or_init(|| Mutex::new(None));
     let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((at, value)) = *guard {
         if at.elapsed() < TTL {
             return value;
         }
     }
-    let value = query_acpi();
+    let value = read();
     *guard = Some((Instant::now(), value));
     value
 }
 
-/// The best available reading: GPU first, then the ACPI CPU zone.
+static ACPI_CACHE: OnceLock<Mutex<Option<(Instant, Option<f32>)>>> = OnceLock::new();
+static LHM_CACHE: OnceLock<Mutex<Option<(Instant, Option<f32>)>>> = OnceLock::new();
+
+fn cpu_temperature() -> Option<f32> {
+    cached(&ACPI_CACHE, query_acpi)
+}
+
+// ---- CPU: LibreHardwareMonitor WMI (when it is running) -------------------
+
+#[derive(serde::Deserialize)]
+struct LhmSensor {
+    #[serde(rename = "Name")]
+    name: String,
+    #[serde(rename = "Value")]
+    value: Option<f32>,
+    #[serde(rename = "SensorType")]
+    sensor_type: String,
+    #[serde(rename = "Identifier")]
+    identifier: String,
+}
+
+/// Picks the hottest plausible CPU temperature, falling back to the hottest
+/// plausible temperature of any component.
+fn pick_lhm_temperature(sensors: &[(f32, String, String)]) -> Option<f32> {
+    let mut cpu: Option<f32> = None;
+    let mut any: Option<f32> = None;
+    for (value, identifier, name) in sensors {
+        if !(*value > 0.0 && *value < 150.0) {
+            continue;
+        }
+        any = Some(any.map_or(*value, |b: f32| b.max(*value)));
+        let id = identifier.to_ascii_lowercase();
+        let label = name.to_ascii_lowercase();
+        if id.contains("/cpu/")
+            || label.contains("cpu package")
+            || label.contains("core (tctl")
+            || label.contains("ccd")
+        {
+            cpu = Some(cpu.map_or(*value, |b: f32| b.max(*value)));
+        }
+    }
+    cpu.or(any)
+}
+
+fn query_lhm() -> Option<f32> {
+    // WMIConnection is per-thread and not Send, so the query runs on its own
+    // short-lived thread with its own COM apartment.
+    std::thread::spawn(|| -> Option<f32> {
+        let connection =
+            wmi::WMIConnection::with_namespace_path("ROOT\\LibreHardwareMonitor").ok()?;
+        let rows: Vec<LhmSensor> = connection
+            .raw_query("SELECT Name, Value, SensorType, Identifier FROM Sensor")
+            .ok()?;
+        let readings: Vec<(f32, String, String)> = rows
+            .into_iter()
+            .filter(|s| s.sensor_type == "Temperature")
+            .filter_map(|s| {
+                s.value
+                    .map(|v| (v, s.identifier.clone(), s.name.clone()))
+            })
+            .collect();
+        pick_lhm_temperature(&readings)
+    })
+    .join()
+    .ok()
+    .flatten()
+}
+
+fn lhm_temperature() -> Option<f32> {
+    cached(&LHM_CACHE, query_lhm)
+}
+
+/// The best available reading: GPU first, then LibreHardwareMonitor, then the
+/// ACPI CPU zone.
 pub fn read() -> Option<Temperature> {
     if let Some(celsius) = gpu_temperature() {
         return Some(Temperature {
             celsius,
             source: "GPU",
+        });
+    }
+    if let Some(celsius) = lhm_temperature() {
+        return Some(Temperature {
+            celsius,
+            source: "CPU",
         });
     }
     cpu_temperature().map(|celsius| Temperature {
@@ -188,6 +269,21 @@ mod tests {
         assert_eq!(plausible(0.0), None);
         assert_eq!(plausible(-5.0), None);
         assert_eq!(plausible(200.0), None);
+    }
+
+    #[test]
+    fn lhm_prefers_cpu_temperatures_and_filters_bad_values() {
+        let sensors = vec![
+            (55.0, "/gpu/0/temperature/0".into(), "GPU Core".into()),
+            (48.0, "/cpu/0/temperature/0".into(), "CPU Core #1".into()),
+            (52.0, "/cpu/0/temperature/1".into(), "CPU Core #2".into()),
+            (0.0, "/cpu/0/temperature/2".into(), "Zero".into()),
+            (300.0, "/cpu/0/temperature/3".into(), "Huge".into()),
+        ];
+        assert_eq!(pick_lhm_temperature(&sensors), Some(52.0));
+        let gpu_only = vec![(60.0, "/gpu/0/temperature/0".into(), "GPU Core".into())];
+        assert_eq!(pick_lhm_temperature(&gpu_only), Some(60.0));
+        assert_eq!(pick_lhm_temperature(&[]), None);
     }
 
     #[test]
