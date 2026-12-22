@@ -526,9 +526,9 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
           {isLaunching ? (
             <Loader2 size={16} className="animate-spin" />
           ) : (
-            <Zap size={16} />
+            <Play size={16} />
           )}
-          {isLaunching ? "Boosting & launching..." : "Boost & Launch"}
+          {isLaunching ? "Boosting & launching..." : "Play"}
         </button>
 
         <div className="flex items-center gap-2.5">
@@ -537,9 +537,10 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
             className="btn-secondary flex-1"
             onClick={() => void handleLaunch()}
             disabled={isRunning || busy}
+            title="Launch the game without applying the boost profile"
           >
-            <Play size={14} />
-            Launch
+            <Zap size={14} />
+            No boost
           </button>
           <button
             type="button"

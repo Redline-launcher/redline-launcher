@@ -8,7 +8,6 @@ import {
   SearchX,
   Square,
   Star,
-  Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import CoverArt from "../components/CoverArt";
@@ -107,16 +106,6 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
       const message = errorMessage(err);
       toast(message === "launch cancelled" ? "info" : "error", message);
       resetCacheFlow();
-    }
-  };
-
-  const handleLaunch = async (game: Game) => {
-    setLaunching(game.id);
-    try {
-      await api.launchGame(game.id);
-    } catch (err) {
-      setLaunching(null);
-      toast("error", errorMessage(err));
     }
   };
 
@@ -247,30 +236,19 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
                       Stop
                     </button>
                   ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="inline-flex h-[38px] items-center gap-2 rounded-lg border border-transparent bg-[#ff5d5d] px-5 text-[12.5px] font-bold text-[#1c0808] shadow-[0_12px_26px_-12px_rgba(255,93,93,0.7)] transition hover:-translate-y-px hover:bg-[#ff7373]"
-                        onClick={() => void handleLaunch(featured)}
-                        disabled={launching !== null}
-                      >
-                        {featuredLaunching ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <span className="text-[10px]">▶</span>
-                        )}
-                        Play
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex h-[38px] items-center gap-2 rounded-lg border border-white/[0.14] bg-white/[0.05] px-5 text-[12.5px] font-bold text-ink transition hover:bg-white/[0.1] disabled:opacity-40"
-                        onClick={() => void handleBoost(featured)}
-                        disabled={launching !== null}
-                      >
-                        <Zap size={13} />
-                        Boost &amp; Launch
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      className="inline-flex h-[38px] items-center gap-2 rounded-lg border border-transparent bg-[#ff5d5d] px-5 text-[12.5px] font-bold text-[#1c0808] shadow-[0_12px_26px_-12px_rgba(255,93,93,0.7)] transition hover:-translate-y-px hover:bg-[#ff7373] disabled:opacity-40"
+                      onClick={() => void handleBoost(featured)}
+                      disabled={launching !== null}
+                    >
+                      {featuredLaunching ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <span className="text-[10px]">▶</span>
+                      )}
+                      Play
+                    </button>
                   )}
                   <button
                     type="button"
