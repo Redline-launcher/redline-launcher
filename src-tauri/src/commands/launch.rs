@@ -94,6 +94,18 @@ pub fn boost_and_launch_inner(
         ));
     }
 
+    // A Quick Boost (game id 0) is not a running game. Launching a game takes
+    // over from it: restore its snapshot first instead of refusing the launch.
+    let quick_boost_active = state
+        .db
+        .with_conn(|conn| crate::boost::snapshot::load_active(conn))
+        .ok()
+        .flatten()
+        .is_some_and(|snapshot| snapshot.game_id == 0);
+    if quick_boost_active {
+        restore_pending(app, state);
+    }
+
     let game = load_game(state, game_id)?;
     let boost = boost_settings(state, game_id);
     if boost.power_plan || boost.ram_trim {

@@ -172,6 +172,9 @@ pub fn prelaunch_guard(db: &Db) -> Result<(), String> {
         .with_conn(|conn| load_active(conn))
         .map_err(|e| e.to_string())?;
     if let Some(snapshot) = active {
+        if snapshot.game_id == 0 {
+            return Err("a Quick Boost is active - revert it first".into());
+        }
         return Err(format!(
             "game {} is already running with a boost active — stop it first",
             snapshot.game_id
@@ -733,6 +736,13 @@ mod tests {
         assert!(err.contains('7'), "message was: {err}");
         assert!(err.contains("boost active"), "message was: {err}");
         assert!(err.contains("stop it first"), "message was: {err}");
+
+        // A Quick Boost snapshot has no running game behind it.
+        db.with_conn(|conn| save_active(conn, &BoostSnapshot { game_id: 0, ..snap }))
+            .unwrap();
+        let err = prelaunch_guard(&db).unwrap_err();
+        assert!(err.contains("Quick Boost"), "message was: {err}");
+        assert!(err.contains("revert"), "message was: {err}");
     }
 
     #[test]
