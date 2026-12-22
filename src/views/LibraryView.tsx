@@ -372,6 +372,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
                       running={Boolean(running[game.id])}
                       onOpen={selectGame}
                       onToggleFavorite={(g) => void toggleFavorite(g)}
+                      onPlay={(g) => void handleBoost(g)}
                     />
                   ))}
                 </AnimatePresence>

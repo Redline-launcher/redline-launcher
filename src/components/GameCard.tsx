@@ -9,6 +9,7 @@ interface GameCardProps {
   running?: boolean;
   onOpen: (id: number) => void;
   onToggleFavorite: (game: Game) => void;
+  onPlay: (game: Game) => void;
 }
 
 export default function GameCard({
@@ -16,6 +17,7 @@ export default function GameCard({
   running = false,
   onOpen,
   onToggleFavorite,
+  onPlay,
 }: GameCardProps) {
   return (
     <motion.article
@@ -44,9 +46,17 @@ export default function GameCard({
         />
 
         <div className="absolute inset-x-0 bottom-0 translate-y-2 p-2.5 opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-          <div className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white/90 text-[11px] font-extrabold text-[#0a0c12] shadow-lg">
-            <span className="text-[9px]">▶</span> Open
-          </div>
+          <button
+            type="button"
+            disabled={running}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPlay(game);
+            }}
+            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-white/90 text-[11px] font-extrabold text-[#0a0c12] shadow-lg transition hover:bg-white disabled:cursor-default disabled:opacity-60"
+          >
+            <span className="text-[9px]">▶</span> {running ? "Running" : "Play"}
+          </button>
         </div>
       </div>
 
