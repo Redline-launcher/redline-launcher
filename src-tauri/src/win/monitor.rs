@@ -185,10 +185,11 @@ pub fn sample() -> SystemSample {
         guard.net = Some((rx, tx, now));
     }
 
-    // Best-effort GPU temperature from the vendor driver; CPU package
-    // temperature needs a hardware-access driver, so it is not read here.
-    s.temperature_c = crate::win::temp::gpu_temperature();
-    s.temperature_source = s.temperature_c.map(|_| "GPU".to_string());
+    // Best-effort temperature: vendor GPU library first, then the ACPI zone.
+    if let Some(temperature) = crate::win::temp::read() {
+        s.temperature_c = Some(temperature.celsius);
+        s.temperature_source = Some(temperature.source.to_string());
+    }
     s
 }
 
