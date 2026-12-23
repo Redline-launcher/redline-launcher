@@ -1,6 +1,7 @@
 ﻿pub mod bench;
 pub mod boost;
 pub mod cache;
+pub mod clock;
 pub mod commands;
 pub mod db;
 pub mod events;
@@ -20,7 +21,7 @@ use tauri::Manager;
 fn install_crash_log() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        let line = format!("[{}] {info}\n", chrono::Utc::now().to_rfc3339());
+        let line = format!("[{}] {info}\n", clock::now_unix());
         let path = state::data_dir().join("crash.log");
         if let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)

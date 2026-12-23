@@ -153,7 +153,7 @@ fn finish_tracking(
     base_seconds: i64,
     boosted: bool,
 ) {
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     let elapsed = elapsed_seconds(started, base_seconds);
     let state = app.state::<AppState>();
     let saved = state.db.with_conn(|conn| {
@@ -239,7 +239,7 @@ pub fn track_launched(
 }
 
 fn session_elapsed_base(state: &AppState, session_id: i64) -> i64 {
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     state
         .db
         .with_conn(|conn| {
@@ -356,7 +356,7 @@ pub fn start_poller(app: AppHandle) {
             else {
                 continue;
             };
-            let now = chrono::Utc::now().timestamp();
+            let now = crate::clock::now_unix();
             match state.db.with_conn(|conn| open_session(conn, game.id, now)) {
                 Ok(session_id) => {
                     start_attached(app.clone(), game, pid, session_id, boosted)
@@ -389,7 +389,7 @@ pub fn resume_sessions_on_startup(app: &AppHandle) {
     let games = state.db.with_conn(list_games).unwrap_or_default();
     let procs = snapshot_processes();
     let decisions = decide_reconciliation(&open, &games, &procs);
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
 
     for decision in decisions {
         match decision.action {

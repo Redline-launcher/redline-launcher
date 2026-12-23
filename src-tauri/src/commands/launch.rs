@@ -134,7 +134,7 @@ pub fn boost_and_launch_inner(
     };
     let pid = spawned.pid;
 
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     let session_id = match state.db.with_conn(|conn| open_session(conn, game.id, now)) {
         Ok(id) => id,
         Err(e) => {
@@ -202,7 +202,7 @@ pub fn launch_game(app: AppHandle, state: State<AppState>, game_id: i64) -> Resu
     }
     let game = load_game(&state, game_id)?;
     let spawned = spawn::spawn(&launch_spec(&game)).map_err(|e| e.to_string())?;
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     let session_id = match state.db.with_conn(|conn| open_session(conn, game.id, now)) {
         Ok(id) => id,
         Err(e) => {

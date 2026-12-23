@@ -275,7 +275,7 @@ pub fn save_game_profile(
     game_id: i64,
     boost: crate::db::settings::BoostSettings,
 ) -> Result<(), String> {
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     state
         .db
         .with_conn(|conn| crate::db::profiles::save(conn, game_id, &boost, now))
@@ -314,7 +314,7 @@ pub fn get_cover(state: State<AppState>, id: i64) -> Option<String> {
 /// Aggregated library statistics for the Stats page.
 #[tauri::command]
 pub fn get_stats(state: State<AppState>) -> Result<crate::db::stats::Stats, String> {
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     state
         .db
         .with_conn(|conn| crate::db::stats::compute_stats(conn, now))

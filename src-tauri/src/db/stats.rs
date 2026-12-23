@@ -2,10 +2,10 @@
 //! `sessions`.
 
 use anyhow::Result;
-use chrono::{DateTime, NaiveDate, Utc};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashMap;
+use time::{Date, Duration, OffsetDateTime};
 
 const DAY: i64 = 86_400;
 const CHART_DAYS: i64 = 14;
@@ -52,8 +52,19 @@ pub struct Stats {
     pub recent: Vec<RecentSession>,
 }
 
-fn date_of(ts: i64) -> Option<NaiveDate> {
-    DateTime::<Utc>::from_timestamp(ts, 0).map(|dt| dt.date_naive())
+fn date_of(ts: i64) -> Option<Date> {
+    OffsetDateTime::from_unix_timestamp(ts)
+        .ok()
+        .map(|dt| dt.date())
+}
+
+fn date_label(date: Date) -> String {
+    format!(
+        "{:04}-{:02}-{:02}",
+        date.year(),
+        u8::from(date.month()),
+        date.day()
+    )
 }
 
 /// Aggregates everything the Stats page shows. `now` is a Unix timestamp, so
@@ -109,14 +120,16 @@ pub fn compute_stats(conn: &Connection, now: i64) -> Result<Stats> {
     let prev_7_days = window_sum(now - 14 * DAY, now - 7 * DAY)?;
 
     // Daily chart: bucket sessions by UTC date over the last 14 days.
-    let today = date_of(now).unwrap_or_default();
-    let first_day = today - chrono::Duration::days(CHART_DAYS - 1);
-    let mut buckets: HashMap<NaiveDate, i64> = HashMap::new();
+    let today = date_of(now)
+        .unwrap_or(Date::from_calendar_date(1970, time::Month::January, 1).unwrap());
+    let first_day = today - Duration::days(CHART_DAYS - 1);
+    let mut buckets: HashMap<Date, i64> = HashMap::new();
     {
         let mut stmt = conn.prepare(
             "SELECT started_at, seconds FROM sessions WHERE started_at >= ?1 AND seconds > 0",
         )?;
-        let rows = stmt.query_map([first_day.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp()], |r| {
+        let first_ts = first_day.midnight().assume_utc().unix_timestamp();
+        let rows = stmt.query_map([first_ts], |r| {
             Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))
         })?;
         for row in rows {
@@ -128,9 +141,9 @@ pub fn compute_stats(conn: &Connection, now: i64) -> Result<Stats> {
     }
     let daily: Vec<DayStat> = (0..CHART_DAYS)
         .map(|offset| {
-            let date = first_day + chrono::Duration::days(offset);
+            let date = first_day + Duration::days(offset);
             DayStat {
-                date: date.format("%Y-%m-%d").to_string(),
+                date: date_label(date),
                 seconds: buckets.get(&date).copied().unwrap_or(0),
             }
         })

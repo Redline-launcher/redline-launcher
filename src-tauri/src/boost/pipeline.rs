@@ -266,7 +266,7 @@ fn step_snapshot(
     }
     let snapshot = BoostSnapshot {
         game_id,
-        started_at: chrono::Utc::now().timestamp(),
+        started_at: crate::clock::now_unix(),
         previous_power_guid: previous_power_guid.clone(),
         game_mode_changed: false,
         throttled,
@@ -598,7 +598,7 @@ fn step_cache_clean(
     let mut progress = |p: CacheProgress| {
         emit_cache_progress(app, p.category, p.files_done, p.files_total, p.bytes_done, CachePhase::Clean);
     };
-    let started_at = chrono::Utc::now().timestamp();
+    let started_at = crate::clock::now_unix();
     let result = crate::cache::clean::clean(&plan, &ctx, &selected, started_at, &mut progress, &state.db);
     let _ = app.emit(EVT_CACHE_DONE, &result);
 

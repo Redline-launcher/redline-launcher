@@ -137,7 +137,7 @@ pub fn scan(ctx: &CacheRoots, toggles: &CacheToggles) -> CachePlan {
 
     CachePlan {
         id: random_plan_id(),
-        created_at: chrono::Utc::now().timestamp(),
+        created_at: crate::clock::now_unix(),
         entries,
         skipped,
         total_bytes,

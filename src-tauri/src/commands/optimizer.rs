@@ -235,7 +235,7 @@ pub async fn clean_caches(
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let state = handle.state::<AppState>();
-        let started_at = chrono::Utc::now().timestamp();
+        let started_at = crate::clock::now_unix();
         let mut progress = |p: CacheProgress| {
             let _ = handle.emit(
                 EVT_CACHE_PROGRESS,
@@ -332,7 +332,7 @@ fn record_history(
     summary: &str,
     undo: Option<serde_json::Value>,
 ) {
-    let at = chrono::Utc::now().timestamp();
+    let at = crate::clock::now_unix();
     let _ = state
         .db
         .with_conn(|conn| history::add(conn, at, kind, summary, undo.as_ref()));
@@ -489,7 +489,7 @@ pub async fn run_benchmark(
     tauri::async_runtime::spawn_blocking(move || {
         let state = handle.state::<AppState>();
         let metrics = crate::bench::run();
-        let at = chrono::Utc::now().timestamp();
+        let at = crate::clock::now_unix();
         state
             .db
             .with_conn(|conn| crate::db::benchmarks::add(conn, at, &label, &metrics))
@@ -515,7 +515,7 @@ pub fn add_fps_record(
     {
         return Err("FPS values must satisfy 0 <= lowest <= average <= highest".into());
     }
-    let at = chrono::Utc::now().timestamp();
+    let at = crate::clock::now_unix();
     state
         .db
         .with_conn(|conn| crate::db::fps::add(conn, game_id, at, min_fps, max_fps, avg_fps, &note))

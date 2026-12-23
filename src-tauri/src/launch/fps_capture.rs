@@ -73,7 +73,7 @@ pub fn start_capture(app: AppHandle, game_id: i64, game_name: String, pid: u32) 
     }
     let csv = dir.join(format!(
         "capture-{game_id}-{}.csv",
-        chrono::Utc::now().timestamp()
+        crate::clock::now_unix()
     ));
     let child = std::process::Command::new(&presentmon)
         .arg("--process_id")
@@ -94,7 +94,7 @@ pub fn start_capture(app: AppHandle, game_id: i64, game_name: String, pid: u32) 
         let _ = child.wait();
         if let Ok(text) = std::fs::read_to_string(&csv) {
             if let Some((min, avg, max)) = parse_fps_csv(&text) {
-                let at = chrono::Utc::now().timestamp();
+                let at = crate::clock::now_unix();
                 let note = format!("Auto capture - {game_name}");
                 let state = app.state::<AppState>();
                 let _ = state.db.with_conn(|conn| {

@@ -111,7 +111,7 @@ pub fn find_by_exe(conn: &Connection, exe_path: &str) -> Result<Option<Game>> {
 /// are never touched on conflict.
 pub fn upsert_game(conn: &Connection, new: &NewGame) -> Result<Game> {
     let temp_dirs = serde_json::to_string(&new.temp_dirs)?;
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::clock::now_unix();
     let id: i64 = conn.query_row(
         "INSERT INTO games (name, description, exe_path, args, cover_path, install_dir, install_size, source, external_id, temp_dirs, added_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
