@@ -47,7 +47,7 @@
   },
   "plugins": {
     "updater": {
-      "endpoints": ["https://redline.example.com/latest.json"],
+      "endpoints": ["https://github.com/Redline-launcher/redline-launcher/releases/latest/download/latest.json"],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE0RDY5NUIxQkNCRDI1RjIKUldUeUpiMjhzWlhXcEM1Z0xiVmxrdkxSczJmRUlEdTNYRWxMYS9DbTJRRkVoV1pUOTdGcUREeUIK"
     }
   },
