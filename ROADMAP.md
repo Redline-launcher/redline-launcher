@@ -28,8 +28,9 @@ Features are shipped in small releases so each update is worth installing.
   (LibreHardwareMonitor/HWiNFO shared memory or vendor libraries).
 
 ### 0.4 - Trust and updates
+- Built-in updater (popup on open, automatic install, restart) with signed
+  packages - done in code; hosting the `latest.json` endpoint is what remains.
 - Code signing certificate (removes the antivirus false positives).
-- Auto-update endpoint and signed update packages.
 
 ### 0.5 - Library breadth
 - Epic, GOG, Ubisoft and Xbox game detection.

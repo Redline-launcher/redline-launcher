@@ -5,6 +5,17 @@ $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin"
 if ($env:Path -notlike "*$cargoBin*") { $env:Path = "$cargoBin;$env:Path" }
 Set-Location $PSScriptRoot
 
+# Updater signing: the private key never lives in the repo. When it is
+# installed on this machine, releases are signed automatically.
+$updaterKey = Join-Path $env:USERPROFILE ".redline-updater\updater.key"
+$updaterPassword = Join-Path $env:USERPROFILE ".redline-updater\updater.password"
+if (Test-Path $updaterKey) {
+    $env:TAURI_SIGNING_PRIVATE_KEY = $updaterKey
+    if (Test-Path $updaterPassword) {
+        $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = Get-Content $updaterPassword -Raw
+    }
+}
+
 function Fail([string]$message) {
     Write-Host "BUILD FAILED: $message" -ForegroundColor Red
     exit 1

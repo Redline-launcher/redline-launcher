@@ -4,6 +4,7 @@ import GameDetail from "./components/GameDetail";
 import LaunchProgressModal from "./components/LaunchProgressModal";
 import TitleBar from "./components/TitleBar";
 import Toasts from "./components/Toasts";
+import UpdateModal from "./components/UpdateModal";
 import NavRail from "./components/NavRail";
 import BenchmarkView from "./views/BenchmarkView";
 import DashboardView from "./views/DashboardView";
@@ -155,6 +156,7 @@ export default function App() {
       </div>
       <GameDetail />
       <LaunchProgressModal open={cacheModalOpen} />
+      <UpdateModal />
     </div>
   );
 }
