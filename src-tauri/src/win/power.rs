@@ -116,8 +116,10 @@ pub fn list_plans() -> Vec<PowerPlan> {
 }
 
 pub fn power_scheme_exists(guid: &str) -> bool {
+    // Installed schemes don't change during a session; enumerate once.
+    static SCHEMES: std::sync::OnceLock<Vec<GUID>> = std::sync::OnceLock::new();
     match parse_guid(guid) {
-        Some(g) => scheme_guids().contains(&g),
+        Some(g) => SCHEMES.get_or_init(scheme_guids).contains(&g),
         None => false,
     }
 }

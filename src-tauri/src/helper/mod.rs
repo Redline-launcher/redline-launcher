@@ -84,7 +84,7 @@ fn start_helper(state: &AppState) -> bool {
     if spawn_helper(&pipe_name, &token).is_err() {
         return false;
     }
-    match HelperClient::connect(&pipe_name, &token, Duration::from_secs(20)) {
+    match HelperClient::connect(&pipe_name, &token, Duration::from_secs(4)) {
         Ok(client) => {
             *lock_helper(state) = Some(client);
             true

@@ -94,6 +94,25 @@ fn file_name_lower(path: &str) -> String {
 /// Snapshot of all processes whose image path can be queried. Inaccessible
 /// (e.g. elevated / protected) processes are skipped.
 pub fn snapshot_processes() -> Vec<ProcessEntry> {
+    // A boost takes two snapshots milliseconds apart; reuse the first one so
+    // the launch path doesn't enumerate every process twice.
+    static CACHE: std::sync::Mutex<Option<(std::time::Instant, Vec<ProcessEntry>)>> =
+        std::sync::Mutex::new(None);
+    if let Ok(guard) = CACHE.lock() {
+        if let Some((at, entries)) = guard.as_ref() {
+            if at.elapsed() < std::time::Duration::from_millis(600) {
+                return entries.clone();
+            }
+        }
+    }
+    let out = snapshot_processes_uncached();
+    if let Ok(mut guard) = CACHE.lock() {
+        *guard = Some((std::time::Instant::now(), out.clone()));
+    }
+    out
+}
+
+fn snapshot_processes_uncached() -> Vec<ProcessEntry> {
     let mut out = Vec::new();
     let snap = match unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) } {
         Ok(h) => h,
