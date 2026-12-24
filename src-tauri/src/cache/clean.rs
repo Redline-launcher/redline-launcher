@@ -46,6 +46,51 @@ pub fn clean_with(
     progress: &mut dyn FnMut(CacheProgress),
     db: &Db,
 ) -> CacheResult {
+    clean_inner(
+        plan,
+        ctx,
+        selected,
+        started_at,
+        deleter,
+        progress,
+        db,
+        &|| false,
+    )
+}
+
+/// Like `clean`, but checks `cancel` before every file so cancelling a pending
+/// launch stops the recycle immediately instead of waiting for the full scan.
+pub fn clean_cancel(
+    plan: &CachePlan,
+    ctx: &CacheRoots,
+    selected: &[CacheCategory],
+    started_at: i64,
+    progress: &mut dyn FnMut(CacheProgress),
+    db: &Db,
+    cancel: &dyn Fn() -> bool,
+) -> CacheResult {
+    clean_inner(
+        plan,
+        ctx,
+        selected,
+        started_at,
+        &mut |p| real_deleter(p),
+        progress,
+        db,
+        cancel,
+    )
+}
+
+fn clean_inner(
+    plan: &CachePlan,
+    ctx: &CacheRoots,
+    selected: &[CacheCategory],
+    started_at: i64,
+    deleter: &mut dyn FnMut(&Path) -> RecycleOutcome,
+    progress: &mut dyn FnMut(CacheProgress),
+    db: &Db,
+    cancel: &dyn Fn() -> bool,
+) -> CacheResult {
     let selected_entries: Vec<_> = plan
         .entries
         .iter()
@@ -60,6 +105,9 @@ pub fn clean_with(
     let mut files_done: usize = 0;
 
     for entry in selected_entries {
+        if cancel() {
+            break;
+        }
         let path = Path::new(&entry.path);
         let path_str = entry.path.clone();
 

@@ -1,4 +1,4 @@
-﻿import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
   Clock,
@@ -14,7 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../lib/ipc";
+import { api, errorMessage } from "../lib/ipc";
 import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import { useStore } from "../lib/store";
 import type { BoostSettings, Game, GamePatch } from "../lib/types";
@@ -22,12 +22,6 @@ import CoverArt from "./CoverArt";
 import BoostToggles from "./optimizer/BoostToggles";
 import Modal from "./Modal";
 import StatPill from "./StatPill";
-
-function errorMessage(err: unknown): string {
-  if (typeof err === "string") return err;
-  if (err instanceof Error) return err.message;
-  return String(err);
-}
 
 /** Right-hand slide-over for the selected game. Rendered for the whole app
  *  lifetime; the panel itself only exists in the tree while a game is open. */
@@ -195,7 +189,7 @@ function DetailPanel({ game, onClose }: { game: Game; onClose: () => void }) {
     } catch (err) {
       setLaunching(null);
       const message = errorMessage(err);
-      if (message === "launch cancelled") {
+      if (/launch cancelled/i.test(message)) {
         toast("info", "Launch cancelled");
       } else {
         toast("error", message);

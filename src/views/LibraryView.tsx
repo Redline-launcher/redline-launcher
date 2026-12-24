@@ -1,4 +1,4 @@
-﻿import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Gamepad2,
   Loader2,
@@ -13,17 +13,11 @@ import { useMemo, useState } from "react";
 import CoverArt from "../components/CoverArt";
 import EmptyState from "../components/EmptyState";
 import GameCard from "../components/GameCard";
-import { api } from "../lib/ipc";
+import { api, errorMessage } from "../lib/ipc";
 import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import { selectGames } from "../lib/select";
 import { useStore } from "../lib/store";
 import type { Game } from "../lib/types";
-
-function errorMessage(err: unknown): string {
-  if (typeof err === "string") return err;
-  if (err instanceof Error) return err.message;
-  return String(err);
-}
 
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
@@ -116,7 +110,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
     } catch (err) {
       setLaunching(null);
       const message = errorMessage(err);
-      toast(message === "launch cancelled" ? "info" : "error", message);
+      toast(/launch cancelled/i.test(message) ? "info" : "error", message);
       resetCacheFlow();
     }
   };
