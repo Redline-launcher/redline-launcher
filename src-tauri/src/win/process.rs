@@ -112,7 +112,7 @@ pub fn snapshot_processes() -> Vec<ProcessEntry> {
     out
 }
 
-fn snapshot_processes_uncached() -> Vec<ProcessEntry> {
+pub fn snapshot_processes_uncached() -> Vec<ProcessEntry> {
     let mut out = Vec::new();
     let snap = match unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) } {
         Ok(h) => h,

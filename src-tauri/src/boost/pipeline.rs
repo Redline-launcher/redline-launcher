@@ -450,7 +450,7 @@ fn step_gpu_binding(
         return;
     }
     emit_step(app, game_id, BoostStep::GpuBinding, StepStatus::Running, "Checking GPU adapters");
-    let adapters = gpu::enumerate_adapters();
+    let adapters = gpu::enumerate_adapters_cached();
     if !gpu::needs_gpu_binding(&adapters) {
         emit_step(
             app,
@@ -630,8 +630,9 @@ pub fn apply_prelaunch(
     let mut snapshot = step_snapshot(app, state, game, settings)?;
     // 2. Power plan via helper.
     step_power_plan(app, state, game_id, settings);
-    // 3. RAM trim via helper.
-    step_ram_trim(app, state, game_id, settings);
+    // 3. RAM trim runs after the game is spawned (see apply_postlaunch):
+    //    purging the standby list can take seconds and must never delay the
+    //    game from opening.
     // 4. Game Mode (HKCU, unelevated).
     step_game_mode(app, state, game_id, settings, &mut snapshot);
     // 5. HAGS check (read-only).
@@ -650,12 +651,15 @@ pub fn apply_prelaunch(
 /// for the freshly spawned game process.
 pub fn apply_postlaunch(
     app: &AppHandle,
-    _state: &AppState,
+    state: &AppState,
     game: &Game,
     pid: u32,
     settings: &BoostSettings,
 ) {
     let game_id = game.id;
+    // The game is now running and visible: do the slow standby-list purge here
+    // instead of delaying the launch.
+    step_ram_trim(app, state, game_id, settings);
     if !settings.process_priority && !settings.pcore_affinity {
         emit_step(app, game_id, BoostStep::ProcessTune, StepStatus::Skipped, "disabled in settings");
         return;

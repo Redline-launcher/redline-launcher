@@ -51,6 +51,13 @@ pub fn enumerate_adapters() -> Vec<AdapterInfo> {
     out
 }
 
+/// Adapter list cached for the session; hardware does not change while the app
+/// runs and DXGI enumeration costs ~8 ms on every call.
+pub fn enumerate_adapters_cached() -> Vec<AdapterInfo> {
+    static CACHE: OnceLock<Vec<AdapterInfo>> = OnceLock::new();
+    CACHE.get_or_init(enumerate_adapters).clone()
+}
+
 /// The first hardware adapter, cached: adapter enumeration is expensive and
 /// the hardware does not change while the app runs.
 pub fn primary_adapter() -> Option<AdapterInfo> {

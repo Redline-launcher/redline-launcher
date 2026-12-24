@@ -1,4 +1,4 @@
-﻿pub mod bench;
+pub mod bench;
 pub mod boost;
 pub mod cache;
 pub mod clock;
