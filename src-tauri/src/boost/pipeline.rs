@@ -649,8 +649,8 @@ pub fn apply_prelaunch(
     step_gpu_binding(app, state, game_id, game, settings, &mut snapshot);
     // 7. Background throttle (point-in-time).
     step_background_throttle(app, state, game_id, settings, &mut snapshot);
-    // 8. Cache cleaner (synchronous, opt-in).
-    step_cache_clean(app, state, game_id, game, settings);
+    // 8. Cache cleaning can walk ~1000 files; it runs after the game is
+    //    spawned (see apply_postlaunch) so it never delays the launch.
 
     Ok(snapshot)
 }
@@ -665,9 +665,10 @@ pub fn apply_postlaunch(
     settings: &BoostSettings,
 ) {
     let game_id = game.id;
-    // The game is now running and visible: do the slow standby-list purge here
-    // instead of delaying the launch.
+    // The game is now running and visible: do the slow standby-list purge and
+    // the cache clean here so neither delays the game from opening.
     step_ram_trim(app, state, game_id, settings);
+    step_cache_clean(app, state, game_id, game, settings);
     if !settings.process_priority && !settings.pcore_affinity {
         emit_step(app, game_id, BoostStep::ProcessTune, StepStatus::Skipped, "disabled in settings");
         return;
