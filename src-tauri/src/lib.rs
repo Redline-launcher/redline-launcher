@@ -7,6 +7,7 @@ pub mod launch;
 pub mod library;
 pub mod path_safety;
 pub mod startup;
+pub mod uninstall;
 pub mod state;
 pub mod tray;
 pub mod win;
@@ -94,6 +95,7 @@ pub fn run() {
             commands::optimizer::list_fps_records,
             commands::optimizer::delete_fps_record,
             commands::optimizer::open_data_folder,
+            commands::optimizer::uninstall_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Redline")

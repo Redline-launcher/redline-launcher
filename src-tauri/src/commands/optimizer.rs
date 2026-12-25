@@ -211,6 +211,11 @@ pub fn delete_fps_record(state: State<AppState>, id: i64) -> Result<(), String> 
 }
 
 #[tauri::command]
+pub fn uninstall_app() -> Result<(), String> {
+    crate::uninstall::launch_uninstaller().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn open_data_folder(_state: State<AppState>) -> Result<(), String> {
     std::process::Command::new("explorer")
         .arg(data_dir())
