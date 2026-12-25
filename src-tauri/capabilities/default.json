@@ -1,7 +1,7 @@
 {
   "identifier": "default",
   "description": "Capabilities for the main Redline window",
-  "windows": ["main"],
+  "windows": ["main", "overlay", "splash"],
   "permissions": [
     "core:default",
     "dialog:default",

@@ -6,7 +6,7 @@ use crate::launch::spawn::{self, LaunchSpec};
 use crate::launch::tracker::{self, RunningInfo};
 use crate::state::AppState;
 use std::path::Path;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 fn load_game(state: &AppState, game_id: i64) -> Result<Game, String> {
     state
@@ -35,12 +35,36 @@ fn launch_spec(game: &Game) -> LaunchSpec {
     }
 }
 
+/// Shows the exact Redline splash animation while the game starts.
+fn show_splash(app: &AppHandle) {
+    let Some(splash) = app.get_webview_window("splash") else {
+        return;
+    };
+    // Restart the CSS animations instantly without a page reload.
+    let _ = splash.eval(
+        "const s=document.getElementById('splash');\
+         if(s){s.classList.remove('done');\
+         s.querySelectorAll('.tile,.glyph,#wipeRect,.streak').forEach(e=>{\
+           e.style.animation='none';void e.offsetWidth;e.style.animation='';});}",
+    );
+    let _ = splash.show();
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        // The HTML hides itself at 1700 ms; hide the window right after.
+        std::thread::sleep(std::time::Duration::from_millis(1800));
+        if let Some(window) = handle.get_webview_window("splash") {
+            let _ = window.hide();
+        }
+    });
+}
+
 #[tauri::command]
 pub fn launch_game(app: AppHandle, state: State<AppState>, game_id: i64) -> Result<(), String> {
     if state.running.contains(game_id) {
         return Err("already running".into());
     }
     let game = load_game(&state, game_id)?;
+    show_splash(&app);
     let spawned = spawn::spawn(&launch_spec(&game)).map_err(|e| e.to_string())?;
     let now = crate::clock::now_unix();
     let session_id = match state.db.with_conn(|conn| open_session(conn, game.id, now)) {
