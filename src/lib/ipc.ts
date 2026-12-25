@@ -55,7 +55,6 @@ export const api = {
   getSystemReport: () => invoke<SystemReport>("get_system_report"),
   sampleSystem: () => invoke<SystemSample>("sample_system"),
   openDataFolder: () => invoke<void>("open_data_folder"),
-  uninstallApp: () => invoke<void>("uninstall_app"),
 
   // Benchmark & FPS chart
   runBenchmark: (label: string) => invoke<BenchRecord>("run_benchmark", { label }),

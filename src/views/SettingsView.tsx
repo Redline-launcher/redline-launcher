@@ -4,7 +4,6 @@ import {
   Gamepad2,
   Loader2,
   RefreshCw,
-  Trash2,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -227,21 +226,6 @@ export default function SettingsView() {
           >
             <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
             Refresh system report
-          </button>
-          <button
-            type="button"
-            className="btn-danger ml-auto px-3 py-1.5 text-xs"
-            onClick={() => {
-              void api.uninstallApp().catch(() => {
-                toast(
-                  "info",
-                  "No uninstaller found. Delete Redline.exe and the data folder to remove it."
-                );
-              });
-            }}
-          >
-            <Trash2 size={13} />
-            Uninstall Redline
           </button>
         </div>
       </Section>
