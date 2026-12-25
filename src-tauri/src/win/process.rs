@@ -94,7 +94,7 @@ fn file_name_lower(path: &str) -> String {
 /// Snapshot of all processes whose image path can be queried. Inaccessible
 /// (e.g. elevated / protected) processes are skipped.
 pub fn snapshot_processes() -> Vec<ProcessEntry> {
-    // A boost takes two snapshots milliseconds apart; reuse the first one so
+    // Snapshots taken milliseconds apart can reuse the first one so
     // the launch path doesn't enumerate every process twice.
     static CACHE: std::sync::Mutex<Option<(std::time::Instant, Vec<ProcessEntry>)>> =
         std::sync::Mutex::new(None);

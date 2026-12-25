@@ -112,8 +112,7 @@ export default function BenchmarkView() {
             Benchmark
           </h1>
           <p className="mt-0.5 text-[11.5px] text-white/40">
-            Repeatable CPU, memory and disk test - run it before and after a boost
-            to compare.
+            Repeatable CPU, memory and disk test with history and comparisons.
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2.5">
@@ -247,8 +246,8 @@ export default function BenchmarkView() {
       <p className="px-1 text-[10px] leading-relaxed text-white/25">
         The benchmark measures CPU throughput, memory copy speed and disk
         throughput. The FPS chart is a logbook: enter the lowest, average and
-        highest FPS after a session. Automatic frame capture needs a separate
-        capture driver (for example PresentMon), which Redline does not ship.
+        highest FPS after a session. Redline does not capture frames
+        automatically.
       </p>
     </div>
   );

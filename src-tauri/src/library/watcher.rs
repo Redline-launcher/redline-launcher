@@ -4,7 +4,7 @@
 //! Events are funnelled to one worker thread that debounces for 2 seconds
 //! after the last event, then runs each unique path through `handle_new_path`.
 
-use crate::cache::safety::path_is_under;
+use crate::path_safety::path_is_under;
 use crate::commands::notify_library_changed;
 use crate::db::games::{list_games, Game};
 use crate::db::Db;

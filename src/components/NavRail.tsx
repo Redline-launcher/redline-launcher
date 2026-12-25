@@ -8,7 +8,6 @@ import {
   LayoutGrid,
   Settings as SettingsIcon,
   Star,
-  Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
@@ -33,7 +32,6 @@ const PLAY: NavItem[] = [
 const TUNE: NavItem[] = [
   { view: "monitor", label: "Monitor", icon: Activity },
   { view: "benchmark", label: "Benchmark", icon: Gauge },
-  { view: "optimizer", label: "Optimizer", icon: Zap },
   { view: "settings", label: "Settings", icon: SettingsIcon },
 ];
 

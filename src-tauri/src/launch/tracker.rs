@@ -1,7 +1,6 @@
 //! Playtime tracking, the running registry, stop handling, the external-game
 //! poller, and startup reconciliation.
 
-use crate::boost::pipeline::restore_pending;
 use crate::db::games::{add_playtime, list_games, Game};
 use crate::db::sessions::{
     close_session, close_session_at_saved, open_session, open_sessions, resume_session,
@@ -31,7 +30,6 @@ pub struct RunningInfo {
     pub game_id: i64,
     pub pid: u32,
     pub seconds: i64,
-    pub boosted: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,7 +45,6 @@ pub struct RunningEntry {
     pub pid: u32,
     pub started: Instant,
     pub base_seconds: i64,
-    pub boosted: bool,
     pub attached: bool,
     pub stop: StopHandle,
 }
@@ -77,7 +74,6 @@ impl RunningRegistry {
                 game_id: *game_id,
                 pid: e.pid,
                 seconds: elapsed_seconds(e.started, e.base_seconds),
-                boosted: e.boosted,
             })
             .collect();
         out.sort_by_key(|r| r.game_id);
@@ -90,18 +86,6 @@ impl RunningRegistry {
 
     pub fn get_stop(&self, game_id: i64) -> Option<StopHandle> {
         self.lock().get(&game_id).map(|e| e.stop.clone())
-    }
-
-    /// The game that currently holds the active boost, if any.
-    pub fn boosted_game(&self) -> Option<i64> {
-        let guard = self.lock();
-        let mut ids: Vec<i64> = guard
-            .iter()
-            .filter(|(_, e)| e.boosted)
-            .map(|(id, _)| *id)
-            .collect();
-        ids.sort_unstable();
-        ids.first().copied()
     }
 
     pub fn insert(&self, game_id: i64, entry: RunningEntry) {
@@ -127,15 +111,8 @@ fn game_exe_file_name(exe_path: &str) -> String {
         .to_ascii_lowercase()
 }
 
-fn emit_started(app: &AppHandle, game_id: i64, pid: u32, boosted: bool) {
-    let _ = app.emit(
-        EVT_GAME_STARTED,
-        GameStartedEvent {
-            game_id,
-            pid,
-            boosted,
-        },
-    );
+fn emit_started(app: &AppHandle, game_id: i64, pid: u32) {
+    let _ = app.emit(EVT_GAME_STARTED, GameStartedEvent { game_id, pid });
 }
 
 fn emit_tick(app: &AppHandle, game_id: i64, seconds: i64) {
@@ -143,7 +120,7 @@ fn emit_tick(app: &AppHandle, game_id: i64, seconds: i64) {
 }
 
 /// Final bookkeeping when a tracked game exits: close the session, add the
-/// playtime, remove it from the registry, restore a boost if one was active,
+/// playtime, remove it from the registry,
 /// and emit `game:exited`.
 fn finish_tracking(
     app: &AppHandle,
@@ -151,7 +128,6 @@ fn finish_tracking(
     session_id: i64,
     started: Instant,
     base_seconds: i64,
-    boosted: bool,
 ) {
     let now = crate::clock::now_unix();
     let elapsed = elapsed_seconds(started, base_seconds);
@@ -164,9 +140,6 @@ fn finish_tracking(
         eprintln!("[tracker] could not close session {session_id}: {e:#}");
     }
     state.running.remove(game_id);
-    if boosted {
-        restore_pending(app, &state);
-    }
     let _ = app.emit(
         EVT_GAME_EXITED,
         GameExitedEvent {
@@ -182,13 +155,7 @@ fn finish_tracking(
 /// The thread owns the process and job handles. The job has no
 /// kill-on-close limit, so dropping the handles when the thread ends never
 /// kills the game.
-pub fn track_launched(
-    app: AppHandle,
-    game: Game,
-    spawned: SpawnedGame,
-    boosted: bool,
-    session_id: i64,
-) {
+pub fn track_launched(app: AppHandle, game: Game, spawned: SpawnedGame, session_id: i64) {
     let game_id = game.id;
     let pid = spawned.pid;
     let started = Instant::now();
@@ -201,24 +168,14 @@ pub fn track_launched(
                 pid,
                 started,
                 base_seconds: 0,
-                boosted,
                 attached: false,
                 stop: StopHandle::Job(job_raw),
             },
         );
     }
-    emit_started(&app, game_id, pid, boosted);
+    emit_started(&app, game_id, pid);
 
     std::thread::spawn(move || {
-        // Automatic FPS capture runs off the launch path so extracting and
-        // starting PresentMon never delays the game.
-        crate::launch::fps_capture::start_capture(
-            app.clone(),
-            game_id,
-            game.name.clone(),
-            pid,
-        );
-
         let mut last_ticked: u64 = 0;
         loop {
             if wait_process(&spawned.process, 500) {
@@ -238,7 +195,7 @@ pub fn track_launched(
                 emit_tick(&app, game_id, elapsed);
             }
         }
-        finish_tracking(&app, game_id, session_id, started, 0, boosted);
+        finish_tracking(&app, game_id, session_id, started, 0);
         drop(spawned);
     });
 }
@@ -261,15 +218,8 @@ fn session_elapsed_base(state: &AppState, session_id: i64) -> i64 {
 }
 
 /// Attaches to a game that Redline did not launch (e.g. started from Steam).
-/// Waits by polling the PID; restores the boost snapshot on exit when the
-/// poller managed to boost it.
-pub fn start_attached(
-    app: AppHandle,
-    game: Game,
-    pid: u32,
-    session_id: i64,
-    boosted: bool,
-) {
+/// Waits by polling the PID to track playtime.
+pub fn start_attached(app: AppHandle, game: Game, pid: u32, session_id: i64) {
     let game_id = game.id;
     let started = Instant::now();
     let expected = game_exe_file_name(&game.exe_path);
@@ -285,13 +235,12 @@ pub fn start_attached(
                 pid,
                 started,
                 base_seconds,
-                boosted,
                 attached: true,
                 stop: StopHandle::Attached(pid),
             },
         );
     }
-    emit_started(&app, game_id, pid, boosted);
+    emit_started(&app, game_id, pid);
 
     std::thread::spawn(move || {
         let mut last_ticked: u64 = 0;
@@ -315,7 +264,7 @@ pub fn start_attached(
                 emit_tick(&app, game_id, elapsed);
             }
         }
-        finish_tracking(&app, game_id, session_id, started, base_seconds, boosted);
+        finish_tracking(&app, game_id, session_id, started, base_seconds);
     });
 }
 
@@ -354,24 +303,10 @@ pub fn start_poller(app: AppHandle) {
             if open_process(pid).is_err() {
                 continue;
             }
-            // Apply the game's boost profile now (no cache cleaning, the game
-            // is already running). Skip the tick while a launch is in flight.
-            let Some(boosted) =
-                crate::commands::launch::auto_boost_external(&app, &state, &game)
-            else {
-                continue;
-            };
             let now = crate::clock::now_unix();
             match state.db.with_conn(|conn| open_session(conn, game.id, now)) {
-                Ok(session_id) => {
-                    start_attached(app.clone(), game, pid, session_id, boosted)
-                }
-                Err(e) => {
-                    if boosted {
-                        restore_pending(&app, &state);
-                    }
-                    eprintln!("[tracker] could not open session for {}: {e:#}", game.name);
-                }
+                Ok(session_id) => start_attached(app.clone(), game, pid, session_id),
+                Err(e) => eprintln!("[tracker] could not open session for {}: {e:#}", game.name),
             }
         }
     });
@@ -418,7 +353,7 @@ pub fn resume_sessions_on_startup(app: &AppHandle) {
                     eprintln!("[tracker] could not resume session {}: {e:#}", decision.session_id);
                     continue;
                 }
-                start_attached(app.clone(), game, pid, decision.session_id, false);
+                start_attached(app.clone(), game, pid, decision.session_id);
             }
             ReconcileAction::CloseAtSaved => {
                 if let Err(e) = state
@@ -437,46 +372,34 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
-    fn entry(boosted: bool) -> RunningEntry {
+    fn entry() -> RunningEntry {
         RunningEntry {
             pid: 4242,
             started: Instant::now() - Duration::from_secs(5),
             base_seconds: 90,
-            boosted,
             attached: false,
             stop: StopHandle::Job(123),
         }
     }
 
     #[test]
-    fn registry_snapshot_uses_base_plus_elapsed_and_reports_boosted() {
+    fn registry_snapshot_uses_base_plus_elapsed() {
         let reg = RunningRegistry::new();
         assert!(reg.snapshot().is_empty());
-        assert_eq!(reg.boosted_game(), None);
 
-        reg.insert(7, entry(true));
-        reg.insert(8, entry(false));
-
+        reg.insert(7, entry());
         let snap = reg.snapshot();
-        assert_eq!(snap.len(), 2);
-        let seven = snap.iter().find(|r| r.game_id == 7).unwrap();
-        assert_eq!(seven.pid, 4242);
-        assert!(seven.seconds >= 95, "seconds was {}", seven.seconds);
-        assert!(seven.boosted);
-        let eight = snap.iter().find(|r| r.game_id == 8).unwrap();
-        assert!(!eight.boosted);
-
-        assert_eq!(reg.boosted_game(), Some(7));
+        assert_eq!(snap.len(), 1);
+        assert_eq!(snap[0].pid, 4242);
+        assert!(snap[0].seconds >= 95, "seconds was {}", snap[0].seconds);
         assert!(reg.contains(7));
         assert_eq!(reg.get_stop(7), Some(StopHandle::Job(123)));
-        assert_eq!(reg.get_stop(8), Some(StopHandle::Job(123)));
 
         let removed = reg.remove(7).unwrap();
         assert_eq!(removed.pid, 4242);
         assert!(!reg.contains(7));
         assert_eq!(reg.get_stop(7), None);
-        assert_eq!(reg.boosted_game(), None);
-        assert_eq!(reg.snapshot().len(), 1);
+        assert!(reg.snapshot().is_empty());
     }
 
     #[test]

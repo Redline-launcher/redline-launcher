@@ -8,15 +8,14 @@ import {
   Plus,
   RefreshCw,
   Square,
-  Zap,
+  Activity,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import CoverArt from "../components/CoverArt";
-import Toggle from "../components/Toggle";
 import { api } from "../lib/ipc";
 import { formatBytes, formatDuration, formatRelative } from "../lib/format";
 import { useStore } from "../lib/store";
-import type { BoostSettings, Stats } from "../lib/types";
+import type { Stats } from "../lib/types";
 
 function errorMessage(err: unknown): string {
   if (typeof err === "string") return err;
@@ -109,11 +108,9 @@ function StatusLine({
 export default function DashboardView() {
   const games = useStore((s) => s.games);
   const running = useStore((s) => s.running);
-  const settings = useStore((s) => s.settings);
   const report = useStore((s) => s.report);
   const refreshGames = useStore((s) => s.refreshGames);
   const refreshReport = useStore((s) => s.refreshReport);
-  const saveSettings = useStore((s) => s.saveSettings);
   const setView = useStore((s) => s.setView);
   const selectGame = useStore((s) => s.selectGame);
   const toast = useStore((s) => s.toast);
@@ -175,11 +172,6 @@ export default function DashboardView() {
     }
   };
 
-  const setBoost = <K extends keyof BoostSettings>(key: K, value: BoostSettings[K]) => {
-    if (!settings) return;
-    void saveSettings({ ...settings, boost: { ...settings.boost, [key]: value } });
-  };
-
   const runningEntries = Object.values(running);
   const runningGames = runningEntries
     .map((r) => ({ info: r, game: games.find((g) => g.id === r.game_id) }))
@@ -189,26 +181,10 @@ export default function DashboardView() {
     ? report.adapters.filter((a) => !a.is_software).map((a) => a.name)
     : [];
 
-  const KEY_TOGGLES: Array<[keyof BoostSettings, string]> = [
-    ["power_plan", "Power plan"],
-    ["process_priority", "Priority"],
-    ["gpu_binding", "GPU binding"],
-    ["background_throttle", "Background throttle"],
-  ];
-  const enabledSteps = settings
-    ? Object.entries(settings.boost).filter(
-        ([key, value]) =>
-          typeof value === "boolean" &&
-          value &&
-          !key.startsWith("throttle_") &&
-          key !== "cache_before_launch"
-      ).length
-    : 0;
-
   const quickActions = [
     { label: "Add game", hint: "Pick an .exe", icon: Plus, onClick: () => void handleAdd() },
     { label: "Scan Steam", hint: "Find installed games", icon: RefreshCw, onClick: () => void handleScan() },
-    { label: "Optimizer", hint: "Boost profile & caches", icon: Zap, onClick: () => setView("optimizer") },
+    { label: "Monitor", hint: "Live system usage", icon: Activity, onClick: () => setView("monitor") },
     { label: "Stats", hint: "Playtime and sessions", icon: Clock, onClick: () => setView("stats") },
   ];
 
@@ -243,7 +219,7 @@ export default function DashboardView() {
           hint={`${stats?.sessions ?? 0} sessions`}
         />
         <Metric
-          icon={<Zap size={11} />}
+          icon={<Activity size={11} />}
           label="This week"
           value={formatDuration(stats?.last_7_days_seconds ?? 0)}
           hint={
@@ -325,11 +301,6 @@ export default function DashboardView() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[12px] font-semibold text-ink">
                         {game?.name}
-                        {info.boosted && (
-                          <span className="ml-2 rounded-[3px] bg-[#ff5d5d]/15 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[#ff5d5d]">
-                            Boosted
-                          </span>
-                        )}
                       </div>
                       <div className="numeric font-mono text-[9px] text-dim">
                         {formatDuration(info.seconds)} · PID {info.pid}
@@ -351,42 +322,6 @@ export default function DashboardView() {
         </div>
 
         <div className="flex flex-col gap-3.5">
-          <Panel
-            title="Boost profile"
-            tag={settings ? `${enabledSteps} steps on` : undefined}
-            action={
-              <button
-                type="button"
-                onClick={() => setView("optimizer")}
-                className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-dim transition hover:text-ink"
-              >
-                Open
-              </button>
-            }
-          >
-            {settings ? (
-              <div className="flex flex-col">
-                {KEY_TOGGLES.map(([key, label]) => (
-                  <div
-                    key={key}
-                    className="flex items-center justify-between border-b border-white/[0.05] py-2 last:border-b-0"
-                  >
-                    <span className="text-[11.5px] text-white/55">{label}</span>
-                    <Toggle
-                      checked={Boolean(settings.boost[key])}
-                      onChange={(v) => setBoost(key, v as never)}
-                      label={label}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="py-3 text-center text-[11.5px] text-white/30">
-                Loading settings...
-              </p>
-            )}
-          </Panel>
-
           <Panel
             title="System"
             tag="Live"
@@ -427,11 +362,6 @@ export default function DashboardView() {
             <StatusLine
               label="Power plan"
               value={report?.active_power_plan ?? "Unknown"}
-            />
-            <StatusLine
-              label="Admin helper"
-              value={report?.helper_connected ? "Connected" : "Not connected"}
-              tone={report?.helper_connected ? "ok" : "warn"}
             />
           </Panel>
         </div>

@@ -2,11 +2,8 @@
 //! keyed off `PRAGMA user_version`.
 
 pub mod benchmarks;
-pub mod cache_runs;
 pub mod fps;
 pub mod games;
-pub mod history;
-pub mod profiles;
 pub mod sessions;
 pub mod settings;
 pub mod stats;

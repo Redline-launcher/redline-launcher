@@ -1,7 +1,6 @@
 //! System tray icon: quick-launch favorites and "Open Launcher".
 
-use crate::boost::pipeline::restore_pending;
-use crate::commands::launch::boost_and_launch_inner;
+use crate::commands::launch::launch_game;
 use crate::db::games::{list_games, Game};
 use crate::state::AppState;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -66,20 +65,14 @@ fn build_menu(app: &AppHandle, favorites: &[Game]) -> tauri::Result<Menu<tauri::
 fn handle_menu_event(app: &AppHandle, id: &str) {
     match id {
         "open" => open_main_window(app),
-        "quit" => {
-            let state = app.state::<AppState>();
-            restore_pending(app, &state);
-            app.exit(0);
-        }
+        "quit" => app.exit(0),
         other => {
             if let Some(rest) = other.strip_prefix("launch:") {
                 if let Ok(game_id) = rest.parse::<i64>() {
                     let handle = app.clone();
-                    // Boosting does blocking work (UAC prompt, cache step), so
-                    // it must never run on the tray's event thread.
                     std::thread::spawn(move || {
                         let state = handle.state::<AppState>();
-                        if let Err(e) = boost_and_launch_inner(&handle, &state, game_id) {
+                        if let Err(e) = launch_game(handle.clone(), state, game_id) {
                             eprintln!("[tray] quick launch of game {game_id} failed: {e}");
                         }
                     });

@@ -1,10 +1,9 @@
-﻿import {
+import {
   FolderOpen,
   FolderPlus,
   Gamepad2,
   Loader2,
   RefreshCw,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -104,7 +103,6 @@ function Chip({
 
 export default function SettingsView() {
   const settings = useStore((s) => s.settings);
-  const report = useStore((s) => s.report);
   const saveSettings = useStore((s) => s.saveSettings);
   const refreshSettings = useStore((s) => s.refreshSettings);
   const refreshReport = useStore((s) => s.refreshReport);
@@ -112,7 +110,6 @@ export default function SettingsView() {
   const toast = useStore((s) => s.toast);
 
   const [scanning, setScanning] = useState(false);
-  const [enabling, setEnabling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [picking, setPicking] = useState(false);
 
@@ -139,20 +136,6 @@ export default function SettingsView() {
       toast("error", errorMessage(err));
     } finally {
       setScanning(false);
-    }
-  };
-
-  const handleEnableHelper = async () => {
-    setEnabling(true);
-    try {
-      const ok = await api.ensureHelper();
-      if (ok) toast("success", "Admin helper connected");
-      else toast("error", "The admin helper could not be started");
-    } catch (err) {
-      toast("error", errorMessage(err));
-    } finally {
-      setEnabling(false);
-      void refreshReport();
     }
   };
 
@@ -227,35 +210,6 @@ export default function SettingsView() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted">
-            <ShieldCheck
-              size={14}
-              className={
-                report?.helper_connected ? "text-signal" : "text-dim"
-              }
-            />
-            <span>
-              Admin helper:{" "}
-              {report?.helper_connected ? (
-                <span className="font-medium text-signal">Connected</span>
-              ) : (
-                <span className="text-dim">Not connected</span>
-              )}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="btn-secondary px-3 py-1.5 text-xs"
-            onClick={() => void handleEnableHelper()}
-            disabled={enabling || Boolean(report?.helper_connected)}
-          >
-            {enabling ? (
-              <Loader2 size={13} className="animate-spin" />
-            ) : (
-              <ShieldCheck size={13} />
-            )}
-            Enable admin helper
-          </button>
           <button
             type="button"
             className="btn-secondary px-3 py-1.5 text-xs"

@@ -35,14 +35,11 @@ interface LibraryViewProps {
 export default function LibraryView({ favoritesOnly = false }: LibraryViewProps) {
   const games = useStore((s) => s.games);
   const running = useStore((s) => s.running);
-  const launching = useStore((s) => s.launching);
   const search = useStore((s) => s.search);
   const sort = useStore((s) => s.sort);
   const setSearch = useStore((s) => s.setSearch);
-  const setLaunching = useStore((s) => s.setLaunching);
   const refreshGames = useStore((s) => s.refreshGames);
   const selectGame = useStore((s) => s.selectGame);
-  const resetCacheFlow = useStore((s) => s.resetCacheFlow);
   const toast = useStore((s) => s.toast);
 
   const [adding, setAdding] = useState(false);
@@ -56,7 +53,6 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
   const totalSeconds = games.reduce((sum, g) => sum + g.playtime_seconds, 0);
   const featured = result.find((g) => running[g.id]) ?? result[0] ?? null;
   const featuredRunning = featured ? running[featured.id] : undefined;
-  const featuredLaunching = featured ? launching === featured.id : false;
   // The featured game is the hero; keep it out of the grid so it appears once.
   const others = featured ? result.filter((g) => g.id !== featured.id) : result;
   const favoritesCount = games.filter((g) => g.favorite).length;
@@ -92,26 +88,11 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
     }
   };
 
-  const handleBoost = async (game: Game) => {
-    const occupied = Object.values(running).find(
-      (r) => r.game_id !== game.id && r.boosted
-    );
-    if (occupied) {
-      const other = games.find((g) => g.id === occupied.game_id);
-      toast(
-        "error",
-        `${other?.name ?? "Another game"} is already running with a boost active - stop it first`
-      );
-      return;
-    }
-    setLaunching(game.id);
+  const handlePlay = async (game: Game) => {
     try {
-      await api.boostAndLaunch(game.id);
+      await api.launchGame(game.id);
     } catch (err) {
-      setLaunching(null);
-      const message = errorMessage(err);
-      toast(/launch cancelled/i.test(message) ? "info" : "error", message);
-      resetCacheFlow();
+      toast("error", errorMessage(err));
     }
   };
 
@@ -189,7 +170,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
         <EmptyState
           icon={Gamepad2}
           title="No games yet"
-          message="Add a game executable from your PC or scan your Steam library. Redline keeps them organized and boosts your PC before launch."
+          message="Add a game executable from your PC or scan your Steam library. Redline keeps them organized and tracks your playtime."
         >
           <button
             type="button"
@@ -275,14 +256,9 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
                       <button
                         type="button"
                         className="inline-flex h-11 items-center gap-2 rounded-xl border border-transparent bg-[#ff5d5d] px-7 text-[13px] font-extrabold text-[#1c0808] shadow-[0_14px_30px_-12px_rgba(255,93,93,0.75)] transition hover:-translate-y-px hover:bg-[#ff7373] disabled:opacity-40"
-                        onClick={() => void handleBoost(featured)}
-                        disabled={launching !== null}
+                        onClick={() => void handlePlay(featured)}
                       >
-                        {featuredLaunching ? (
-                          <Loader2 size={14} className="animate-spin" />
-                        ) : (
-                          <span className="text-[11px]">▶</span>
-                        )}
+                        <span className="text-[11px]">▶</span>
                         Play
                       </button>
                     )}
@@ -366,7 +342,7 @@ export default function LibraryView({ favoritesOnly = false }: LibraryViewProps)
                       running={Boolean(running[game.id])}
                       onOpen={selectGame}
                       onToggleFavorite={(g) => void toggleFavorite(g)}
-                      onPlay={(g) => void handleBoost(g)}
+                      onPlay={(g) => void handlePlay(g)}
                     />
                   ))}
                 </AnimatePresence>

@@ -28,7 +28,6 @@ notify = "9"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
 anyhow = "1"
 thiserror = "2"
-rand = "0.9"
 base64 = "0.22"
 png = "0.18"
 time = "0.3.55"
