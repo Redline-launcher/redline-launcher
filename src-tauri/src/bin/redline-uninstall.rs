@@ -2,18 +2,27 @@
 
 //! Standalone Redline uninstaller.
 //!
-//! If Redline was installed with the setup exe, launches its NSIS uninstaller.
-//! Otherwise removes the portable Redline.exe beside this file, the startup
-//! registry value, and the local data folder (after confirmation).
+//! 1. Asks for confirmation.
+//! 2. Closes any running Redline.exe processes so files aren't locked.
+//! 3. Runs the NSIS uninstaller if Redline was installed with the setup.
+//! 4. Otherwise removes the portable exe, startup entry and local data folder.
+//! 5. Reports what was removed.
 
 use std::path::PathBuf;
 use windows::core::{PCWSTR, PWSTR};
-use windows::Win32::Foundation::ERROR_SUCCESS;
+use windows::Win32::Foundation::{CloseHandle, ERROR_SUCCESS, HANDLE};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Registry::{
     RegCloseKey, RegDeleteKeyValueW, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
-    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, REG_EXPAND_SZ, REG_SZ,
 };
-use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MESSAGEBOX_RESULT, MESSAGEBOX_STYLE, MB_ICONINFORMATION, MB_ICONWARNING, MB_YESNO, IDYES};
+use windows::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
+use windows::Win32::UI::WindowsAndMessaging::{
+    MessageBoxW, MESSAGEBOX_RESULT, MESSAGEBOX_STYLE, MB_ICONINFORMATION, MB_ICONWARNING, MB_YESNO,
+    IDYES,
+};
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const UNINSTALL_ROOT: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -55,8 +64,7 @@ fn read_string(hive: HKEY, subkey: &str, value: &str) -> Option<String> {
         )
     } != ERROR_SUCCESS
         || size == 0
-        || (ty != windows::Win32::System::Registry::REG_SZ
-            && ty != windows::Win32::System::Registry::REG_EXPAND_SZ)
+        || (ty != REG_SZ && ty != REG_EXPAND_SZ)
     {
         let _ = unsafe { RegCloseKey(handle) };
         return None;
@@ -141,10 +149,54 @@ fn find_nsis_uninstaller() -> Option<PathBuf> {
         .filter(|p| p.is_file())
 }
 
+/// Terminates running Redline.exe instances (not this uninstaller) so their
+/// executable and database files can be deleted.
+fn close_running_redline() -> usize {
+    let me = std::process::id();
+    let mut killed = 0usize;
+    let Ok(snap) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
+        return killed;
+    };
+    let mut pe = PROCESSENTRY32W {
+        dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+        ..Default::default()
+    };
+    let mut ok = unsafe { Process32FirstW(snap, &mut pe) }.is_ok();
+    while ok {
+        let pid = pe.th32ProcessID;
+        let name = String::from_utf16_lossy(&pe.szExeFile)
+            .trim_end_matches('\0')
+            .to_ascii_lowercase();
+        if pid != me && name == "redline.exe" {
+            let handle: HANDLE = unsafe { OpenProcess(PROCESS_TERMINATE, false, pid) }.unwrap_or_default();
+            if !handle.is_invalid() {
+                let terminated = unsafe { TerminateProcess(handle, 0) }.is_ok();
+                unsafe {
+                    let _ = CloseHandle(handle);
+                }
+                if terminated {
+                    killed += 1;
+                }
+            }
+        }
+        ok = unsafe { Process32NextW(snap, &mut pe) }.is_ok();
+    }
+    unsafe {
+        let _ = CloseHandle(snap);
+    }
+    killed
+}
+
 fn remove_run_entry() {
     let key = wide(RUN_KEY);
     let name = wide("Redline");
-    let _ = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr())) };
+    let _ = unsafe {
+        RegDeleteKeyValueW(
+            HKEY_CURRENT_USER,
+            PCWSTR(key.as_ptr()),
+            PCWSTR(name.as_ptr()),
+        )
+    };
 }
 
 fn main() {
@@ -157,24 +209,46 @@ fn main() {
         return;
     }
 
-    if let Some(uninstaller) = find_nsis_uninstaller() {
-        let _ = std::process::Command::new(uninstaller).spawn();
-        return;
-    }
-
+    close_running_redline();
+    std::thread::sleep(std::time::Duration::from_millis(300));
     remove_run_entry();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let _ = std::fs::remove_file(dir.join("Redline.exe"));
-            let _ = std::fs::remove_file(dir.join("Redline-Setup.exe"));
+
+    let mut notes: Vec<String> = Vec::new();
+    if let Some(uninstaller) = find_nsis_uninstaller() {
+        match std::process::Command::new(&uninstaller).status() {
+            Ok(status) => notes.push(format!("Installer uninstaller finished ({status}).")),
+            Err(e) => notes.push(format!("Installer uninstaller failed: {e}")),
+        }
+    } else {
+        if let Ok(exe) = std::env::current_exe() {
+            if let Some(dir) = exe.parent() {
+                for file in ["Redline.exe", "Redline-Setup.exe"] {
+                    let target = dir.join(file);
+                    if target.exists() {
+                        match std::fs::remove_file(&target) {
+                            Ok(()) => notes.push(format!("Removed {file}.")),
+                            Err(e) => notes.push(format!("Could not remove {file}: {e}")),
+                        }
+                    }
+                }
+            }
         }
     }
+
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        let _ = std::fs::remove_dir_all(PathBuf::from(local).join("Redline"));
+        let data = PathBuf::from(local).join("Redline");
+        if data.exists() {
+            match std::fs::remove_dir_all(&data) {
+                Ok(()) => notes.push("Removed Redline data folder.".into()),
+                Err(e) => notes.push(format!("Could not remove data folder: {e}")),
+            }
+        }
     }
-    let _ = msg(
-        "Redline has been removed.",
-        "Uninstall Redline",
-        MB_ICONINFORMATION,
-    );
+
+    let text = if notes.is_empty() {
+        "Redline was already removed.".to_string()
+    } else {
+        notes.join("\n")
+    };
+    let _ = msg(&text, "Uninstall Redline", MB_ICONINFORMATION);
 }
